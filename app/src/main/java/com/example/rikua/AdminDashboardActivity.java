@@ -2,11 +2,13 @@ package com.example.rikua;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.widget.PopupMenu;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
@@ -27,6 +29,8 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -34,14 +38,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Dashboard petugas KUA: ringkasan kerja, antrean berkas perlu diperiksa,
- * kuota akad 7 hari, dan aksi cepat. Hanya untuk sesi dengan peran admin.
+ * Dashboard petugas KUA with API-backed work summaries, upcoming schedules,
+ * document review queue, and seven-day akad capacity.
  */
 public class AdminDashboardActivity extends AppCompatActivity {
     private static final String TAG = "AdminDashboard";
 
     private static final int MAKS_ANTREAN_TAMPIL = 4;
     private static final int MAKS_HARI_KUOTA = 7;
+    private static final int MAKS_JADWAL_TAMPIL = 3;
 
     private ActivityAdminDashboardBinding binding;
     private SessionManager sessionManager;
@@ -50,9 +55,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
     private AdminAntreanAdapter antreanAdapter;
     private AdminKuotaAdapter kuotaAdapter;
-
-    // Membedakan "data memang kosong" dan "gagal memuat" (pola MainActivity).
-    private boolean gagalMemuat = false;
+    private AdminJadwalAdapter jadwalAdapter;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -106,7 +109,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
             nama = nullToEmpty(sessionManager.getEmail());
         }
         if (nama.isEmpty()) {
-            nama = getString(R.string.admin_title_dashboard);
+            nama = getString(R.string.admin_nama_tidak_tersedia);
         }
 
         binding.tvNamaPetugas.setText(nama);
@@ -116,6 +119,12 @@ public class AdminDashboardActivity extends AppCompatActivity {
         }
 
         binding.tvTanggalHariIni.setText(baruSatuBarisTanggal());
+        int jam = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        int sapaan = jam < 11 ? R.string.admin_sapaan_pagi
+                : jam < 15 ? R.string.admin_sapaan_siang
+                : jam < 19 ? R.string.admin_sapaan_sore
+                : R.string.admin_sapaan_malam;
+        binding.tvSapaan.setText(sapaan);
     }
 
     private String inisial(String nama) {
@@ -160,26 +169,25 @@ public class AdminDashboardActivity extends AppCompatActivity {
         binding.rvKuota.setLayoutManager(
                 new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         binding.rvKuota.setAdapter(kuotaAdapter);
+
+        jadwalAdapter = new AdminJadwalAdapter(this::bukaDetailJadwal);
+        binding.rvJadwalTerdekat.setLayoutManager(new LinearLayoutManager(this));
+        binding.rvJadwalTerdekat.setAdapter(jadwalAdapter);
     }
 
     private void siapkanAksi() {
-        binding.btnNotifikasi.setOnClickListener(v -> Toast.makeText(this,
-                R.string.admin_notif_segera_hadir, Toast.LENGTH_SHORT).show());
+        binding.btnNotifikasi.setOnClickListener(this::bukaMenuAdmin);
 
         binding.btnKeluar.setOnClickListener(v -> konfirmasiKeluar());
 
-        View.OnClickListener segeraHadir = v -> Toast.makeText(this,
-                R.string.admin_segera_hadir, Toast.LENGTH_SHORT).show();
-        binding.cardRingkasDaftar.setOnClickListener(segeraHadir);
-        binding.cardRingkasDokumen.setOnClickListener(segeraHadir);
-        binding.cardRingkasAkad.setOnClickListener(segeraHadir);
-        binding.cardRingkasKonsul.setOnClickListener(segeraHadir);
-        binding.btnLihatSemua.setOnClickListener(segeraHadir);
-        binding.aksiSarana.setOnClickListener(v ->
-                startActivity(new Intent(this, AdminSaranaActivity.class)));
-        binding.aksiBlanko.setOnClickListener(segeraHadir);
-        binding.aksiPengumuman.setOnClickListener(segeraHadir);
-        binding.aksiKonsultasi.setOnClickListener(segeraHadir);
+        binding.cardRingkasDaftar.setOnClickListener(v -> bukaPendaftaran());
+        binding.cardRingkasDokumen.setOnClickListener(v -> bukaPendaftaran());
+        binding.cardRingkasAkad.setOnClickListener(v -> gulirKeJadwal());
+        binding.btnLihatSemua.setOnClickListener(v -> bukaPendaftaran());
+        binding.btnPeriksaBerkas.setOnClickListener(v -> bukaPendaftaran());
+        binding.btnCekKalender.setOnClickListener(v -> gulirKeJadwal());
+        binding.btnJadwalCobaLagi.setOnClickListener(v -> muatJadwal());
+        binding.tvJadwalLihatSemua.setOnClickListener(v -> bukaPendaftaran());
 
         binding.btnSimkah.setOnClickListener(v -> {
             try {
@@ -196,7 +204,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 return true;
             }
             if (item.getItemId() == R.id.menu_admin_pendaftaran) {
-                startActivity(new Intent(this, AdminPendaftaranActivity.class));
+                bukaPendaftaran();
                 binding.bottomNavAdmin.setSelectedItemId(R.id.menu_admin_dasbor);
                 return true;
             }
@@ -205,14 +213,69 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 binding.bottomNavAdmin.setSelectedItemId(R.id.menu_admin_dasbor);
                 return true;
             }
-            Toast.makeText(this, R.string.admin_segera_hadir,
-                    Toast.LENGTH_SHORT).show();
+            if (item.getItemId() == R.id.menu_admin_blanko) {
+                startActivity(new Intent(this, AdminBlankoActivity.class));
+                binding.bottomNavAdmin.setSelectedItemId(R.id.menu_admin_dasbor);
+                return true;
+            }
+            tampilkanInformasiAkun();
             binding.bottomNavAdmin.setSelectedItemId(R.id.menu_admin_dasbor);
-            return false;
+            return true;
         });
         binding.bottomNavAdmin.setSelectedItemId(R.id.menu_admin_dasbor);
 
         binding.btnCobaLagi.setOnClickListener(v -> muatDashboard());
+    }
+
+    private void bukaMenuAdmin(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add(0, R.id.menu_admin_pendaftaran, 0,
+                R.string.admin_nav_pendaftaran);
+        menu.getMenu().add(0, R.id.menu_admin_sarana, 1, R.string.admin_nav_sarana);
+        menu.getMenu().add(0, R.id.menu_admin_blanko, 2, R.string.admin_nav_blanko);
+        menu.getMenu().add(0, R.id.menu_admin_akun, 3, R.string.admin_nav_akun);
+        menu.setOnMenuItemClickListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.menu_admin_pendaftaran) {
+                bukaPendaftaran();
+            } else if (id == R.id.menu_admin_sarana) {
+                startActivity(new Intent(this, AdminSaranaActivity.class));
+            } else if (id == R.id.menu_admin_blanko) {
+                startActivity(new Intent(this, AdminBlankoActivity.class));
+            } else if (id == R.id.menu_admin_akun) {
+                tampilkanInformasiAkun();
+            } else {
+                return false;
+            }
+            return true;
+        });
+        menu.show();
+    }
+
+    private void tampilkanInformasiAkun() {
+        String nama = nullToEmpty(sessionManager.getNamaLengkap());
+        String email = nullToEmpty(sessionManager.getEmail());
+        String detail = getString(R.string.admin_akun_detail,
+                nama.isEmpty() ? getString(R.string.admin_nama_tidak_tersedia) : nama,
+                email.isEmpty() ? getString(R.string.admin_email_tidak_tersedia) : email);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.admin_akun_judul)
+                .setMessage(detail)
+                .setPositiveButton(R.string.admin_tutup,
+                        (dialog, which) -> dialog.dismiss())
+                .show();
+    }
+
+    private void bukaPendaftaran() {
+        startActivity(new Intent(this, AdminPendaftaranActivity.class));
+    }
+
+    private void gulirKeJadwal() {
+        Rect target = new Rect();
+        binding.sectionJadwalTerdekat.getDrawingRect(target);
+        binding.scrollDashboard.offsetDescendantRectToMyCoords(
+                binding.sectionJadwalTerdekat, target);
+        binding.scrollDashboard.smoothScrollTo(0, target.top);
     }
 
     private void konfirmasiKeluar() {
@@ -233,6 +296,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private void tampilkanKeadaanMuat() {
+        binding.layoutMemuatDashboard.setVisibility(View.VISIBLE);
         binding.progressDashboard.setVisibility(View.VISIBLE);
         binding.layoutError.setVisibility(View.GONE);
         binding.layoutKonten.setVisibility(View.GONE);
@@ -310,10 +374,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 if (finalDitolak) {
                     sesiDitolak();
                 } else if (fGalat == null) {
-                    gagalMemuat = false;
                     tampilkanData(fData);
                 } else {
-                    gagalMemuat = true;
                     if (finalAksesDitolak) {
                         Toast.makeText(this, R.string.admin_akses_ditolak,
                                 Toast.LENGTH_LONG).show();
@@ -335,27 +397,36 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private void tampilkanKegagalan() {
+        binding.layoutMemuatDashboard.setVisibility(View.GONE);
         binding.progressDashboard.setVisibility(View.GONE);
         binding.layoutKonten.setVisibility(View.GONE);
         binding.layoutError.setVisibility(View.VISIBLE);
     }
 
     private void tampilkanData(JSONObject root) {
+        binding.layoutMemuatDashboard.setVisibility(View.GONE);
         binding.progressDashboard.setVisibility(View.GONE);
         binding.layoutError.setVisibility(View.GONE);
         binding.layoutKonten.setVisibility(View.VISIBLE);
 
         JSONObject ringkasan = root.optJSONObject("ringkasan");
         if (ringkasan != null) {
-            binding.tvRingkasDaftar.setText(
-                    String.valueOf(ringkasan.optInt("pendaftaran_baru", 0)));
-            binding.tvRingkasDokumen.setText(
-                    String.valueOf(ringkasan.optInt("dokumen_perlu_diperiksa", 0)));
-            binding.tvRingkasAkad.setText(
-                    String.valueOf(ringkasan.optInt("akad_bulan_ini", 0)));
-            binding.tvRingkasKonsul.setText(
-                    String.valueOf(ringkasan.optInt("konsultasi_aktif", 0)));
+            int pendaftaranBaru = ringkasan.optInt("pendaftaran_baru", 0);
+            int dokumenPerluDiperiksa = ringkasan.optInt("dokumen_perlu_diperiksa", 0);
+            int akadBulanIni = ringkasan.optInt("akad_bulan_ini", 0);
+            int petugasAktif = ringkasan.optInt("konsultasi_aktif", 0);
+            binding.tvRingkasDaftar.setText(String.valueOf(pendaftaranBaru));
+            binding.tvRingkasDokumen.setText(String.valueOf(dokumenPerluDiperiksa));
+            binding.tvRingkasAkad.setText(String.valueOf(akadBulanIni));
+            binding.tvRingkasKonsul.setText(String.valueOf(petugasAktif));
+            binding.cardRingkasDaftar.setContentDescription(getString(
+                    R.string.admin_cd_ringkas_pendaftaran, pendaftaranBaru));
+            binding.cardRingkasDokumen.setContentDescription(getString(
+                    R.string.admin_cd_ringkas_dokumen, dokumenPerluDiperiksa));
+            binding.cardRingkasAkad.setContentDescription(getString(
+                    R.string.admin_cd_ringkas_akad, akadBulanIni));
         }
+        binding.tvStatusServer.setText(R.string.admin_server_terhubung);
 
         // Antrean: maksimal empat baris; keadaan kosong ditampilkan di kartu.
         List<AdminAntreanItem> antrean = new ArrayList<>();
@@ -407,6 +478,126 @@ public class AdminDashboardActivity extends AppCompatActivity {
         kuotaAdapter.submitList(kuotaList);
         binding.rvKuota.setVisibility(
                 kuotaList.isEmpty() ? View.GONE : View.VISIBLE);
+        binding.tvKuotaKosong.setVisibility(
+                kuotaList.isEmpty() ? View.VISIBLE : View.GONE);
+
+        muatJadwal();
+    }
+
+    private void muatJadwal() {
+        binding.layoutJadwalMemuat.setVisibility(View.VISIBLE);
+        binding.layoutJadwalKosong.setVisibility(View.GONE);
+        binding.layoutJadwalError.setVisibility(View.GONE);
+        binding.rvJadwalTerdekat.setVisibility(View.GONE);
+
+        executor.execute(() -> {
+            HttpURLConnection connection = null;
+            List<AdminPendaftaranItem> jadwal = new ArrayList<>();
+            String galat = null;
+            boolean sesiDitolak = false;
+
+            try {
+                connection = (HttpURLConnection)
+                        new URL(ApiConfig.ADMIN_PENDAFTARAN).openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(15000);
+                connection.setRequestProperty("Accept", "application/json");
+                String token = sessionManager.getToken();
+                boolean tokenPresent = token != null && !token.trim().isEmpty();
+                if (tokenPresent) {
+                    connection.setRequestProperty("Authorization", "Bearer " + token);
+                }
+
+                int kode = connection.getResponseCode();
+                Log.i(TAG, "Upcoming registrations API response HTTP " + kode
+                        + ", bearerTokenSent=" + tokenPresent);
+                if (kode == HttpURLConnection.HTTP_UNAUTHORIZED) {
+                    sesiDitolak = true;
+                } else if (kode != HttpURLConnection.HTTP_OK) {
+                    galat = getString(kode == HttpURLConnection.HTTP_FORBIDDEN
+                            ? R.string.admin_akses_ditolak
+                            : R.string.admin_jadwal_gagal_memuat);
+                    Log.e(TAG, "Upcoming registrations API returned HTTP " + kode);
+                } else {
+                    JSONObject root = new JSONObject(bacaStream(connection.getInputStream()));
+                    if (!root.optBoolean("success", false)) {
+                        throw new org.json.JSONException(
+                                "API pendaftaran tidak mengembalikan success=true");
+                    }
+                    JSONArray rows = root.optJSONArray("data");
+                    if (rows == null) {
+                        throw new org.json.JSONException(
+                                "Array data pendaftaran tidak tersedia");
+                    }
+                    String hariIni = new SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                            .format(new Date());
+                    for (int i = 0; i < rows.length(); i++) {
+                        JSONObject row = rows.optJSONObject(i);
+                        if (row == null) {
+                            throw new org.json.JSONException(
+                                    "Baris pendaftaran tidak valid");
+                        }
+                        AdminPendaftaranItem item = AdminPendaftaranItem.fromJson(row);
+                        String tanggal = item.getTanggalAkad();
+                        if (!item.formatTanggalAkad(localeId).isEmpty()
+                                && tanggal.substring(0, 10).compareTo(hariIni) >= 0) {
+                            jadwal.add(item);
+                        }
+                    }
+                    Collections.sort(jadwal, Comparator.comparing(
+                            AdminPendaftaranItem::getTanggalAkad));
+                    if (jadwal.size() > MAKS_JADWAL_TAMPIL) {
+                        jadwal = new ArrayList<>(
+                                jadwal.subList(0, MAKS_JADWAL_TAMPIL));
+                    }
+                }
+            } catch (Exception e) {
+                galat = getString(R.string.admin_jadwal_gagal_memuat);
+                Log.e(TAG, "Gagal memuat jadwal akad", e);
+            } finally {
+                if (connection != null) {
+                    connection.disconnect();
+                }
+            }
+
+            final List<AdminPendaftaranItem> jadwalFinal = jadwal;
+            final String galatFinal = galat;
+            final boolean sesiDitolakFinal = sesiDitolak;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || binding == null) {
+                    return;
+                }
+                binding.layoutJadwalMemuat.setVisibility(View.GONE);
+                if (sesiDitolakFinal) {
+                    sesiDitolak();
+                } else if (galatFinal != null) {
+                    binding.tvJadwalError.setText(galatFinal);
+                    binding.layoutJadwalError.setVisibility(View.VISIBLE);
+                } else if (jadwalFinal.isEmpty()) {
+                    binding.layoutJadwalKosong.setVisibility(View.VISIBLE);
+                } else {
+                    jadwalAdapter.submitList(jadwalFinal);
+                    binding.rvJadwalTerdekat.setVisibility(View.VISIBLE);
+                }
+            });
+        });
+    }
+
+    private void bukaDetailJadwal(AdminPendaftaranItem item) {
+        Intent intent = new Intent(this, AdminPendaftaranDetailActivity.class);
+        intent.putExtra(AdminPendaftaranDetailActivity.EXTRA_TIKET, item.getKodeTiket());
+        intent.putExtra(AdminPendaftaranDetailActivity.EXTRA_STATUS, item.getStatus());
+        intent.putExtra(AdminPendaftaranDetailActivity.EXTRA_TANGGAL_DAFTAR,
+                item.formatTanggalDaftar(localeId));
+        intent.putExtra(AdminPendaftaranDetailActivity.EXTRA_NAMA_SUAMI, item.getNamaSuami());
+        intent.putExtra(AdminPendaftaranDetailActivity.EXTRA_NAMA_ISTRI, item.getNamaIstri());
+        intent.putExtra(AdminPendaftaranDetailActivity.EXTRA_TANGGAL_AKAD,
+                item.formatTanggalAkad(localeId));
+        intent.putExtra(AdminPendaftaranDetailActivity.EXTRA_WAKTU_AKAD,
+                item.formatWaktuAkad(localeId));
+        intent.putExtra(AdminPendaftaranDetailActivity.EXTRA_LOKASI, item.getLokasiAkad());
+        startActivity(intent);
     }
 
     // "2026-11-22 08:00:00" -> "22 Nov 2026, 08:00"; gagal baca tetap tampil apa adanya.

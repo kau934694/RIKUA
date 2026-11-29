@@ -69,6 +69,12 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".AdminBlankoActivity"
+            android:exported="false"
+            android:parentActivityName=".AdminDashboardActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".MainActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

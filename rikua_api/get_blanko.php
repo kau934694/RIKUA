@@ -1,5 +1,7 @@
 <?php
 header("Content-Type: application/json; charset=UTF-8");
+header("Cache-Control: no-store, no-cache, must-revalidate");
+header("Pragma: no-cache");
 $conn = new mysqli("localhost", "root", "", "rikua");
 
 if ($conn->connect_error) {

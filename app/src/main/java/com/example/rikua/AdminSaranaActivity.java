@@ -58,7 +58,7 @@ import java.util.concurrent.Executors;
 public class AdminSaranaActivity extends AppCompatActivity {
     private static final int MAX_FOTO_BYTES = 5 * 1024 * 1024;
     private static final String URL_FOTO_SARANA =
-            "http://192.168.1.6/rikua_api/uploads/";
+            "http://192.168.1.16/rikua_api/uploads/";
 
     private com.example.rikua.databinding.ActivityAdminSaranaBinding binding;
     private SessionManager sessionManager;
@@ -202,6 +202,11 @@ public class AdminSaranaActivity extends AppCompatActivity {
             }
             if (item.getItemId() == R.id.menu_admin_pendaftaran) {
                 startActivity(new Intent(this, AdminPendaftaranActivity.class));
+                finish();
+                return true;
+            }
+            if (item.getItemId() == R.id.menu_admin_blanko) {
+                startActivity(new Intent(this, AdminBlankoActivity.class));
                 finish();
                 return true;
             }

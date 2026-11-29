@@ -10,8 +10,8 @@ Terakhir diperbarui: 25 November 2026, 10:43 WIB
 
 - **Aplikasi**: RIKUA — layanan digital KUA Kecamatan Randudongkal.
 - **Tech stack**: Android native, Java + XML, Gradle (build via `build_with_jdk.bat`).
-- **Backend konten**: PHP (`rikua_api/` di repo ini) + database MySQL `rikua`, diakses via API lokal `http://192.168.1.6/rikua_api/...`.
-- **Backend autentikasi**: PHP terpisah di `RIKUA_auth_backend` (di luar repo ini), basis URL di `ApiConfig.java`: `http://192.168.1.6/RIKUA_auth_backend/` dengan endpoint `auth/google_login.php` dan `auth/admin_login.php`.
+- **Backend konten**: PHP (`rikua_api/` di repo ini) + database MySQL `rikua`, diakses via API lokal `http://192.168.1.16/rikua_api/...`.
+- **Backend autentikasi**: PHP terpisah di `RIKUA_auth_backend` (di luar repo ini), basis URL di `ApiConfig.java`: `http://192.168.1.16/RIKUA_auth_backend/` dengan endpoint `auth/google_login.php` dan `auth/admin_login.php`.
 - **Identitas desain**: Forest Green + Gold, font serif sebagai suara institusional, latar cream untuk area editorial.
 
 ## 2. Fitur / Halaman yang Sudah Dikerjakan
@@ -52,7 +52,7 @@ Terakhir diperbarui: 25 November 2026, 10:43 WIB
 - Facilities / Sarana Keagamaan + Facility Detail (layout, adapter, manifest).
 - Blanko N1–N6 (`BlankoActivity`), Cek Status via kode tiket (`CekStatusActivity`).
 - Backend PHP `rikua_api` + skema database ditambahkan.
-- Animasi transisi antar-activity; network security config (`192.168.1.6`, `192.168.1.15`).
+- Animasi transisi antar-activity; network security config (`192.168.1.16`, `192.168.1.15`).
 
 ### Redesign UI (workflow Antislop)
 Tiga layar utama dirotasi total secara visual sambil mempertahankan **semua ID XML yang di-bind Java**, listener, Intent, panggilan API, dan navigasi:
@@ -219,9 +219,9 @@ Komponen yang sudah ter-push:
 - [ ] Uji ulang login admin dan dashboard setelah perubahan backend Google; alur admin sebelumnya sudah berhasil HTTP 200, dan kode admin tidak diubah pada perbaikan Google ini.
 - [ ] Selesaikan aksi dashboard yang saat ini masih placeholder ("Layar pengelolaan segera hadir").
 - [ ] Verifikasi device/emulator: rendering, font-scale clipping, dan alur logout nyata (dialog → sesi terhapus → Back mati).
-- [ ] API base URL masih IP LAN `192.168.1.6` (hardcoded di belasan file Java + `network_security_config.xml`) — data tidak bisa load di luar jaringan tersebut; pertimbangkan satu `ApiConfig` untuk semua endpoint.
+- [ ] API base URL masih IP LAN `192.168.1.16` (hardcoded di belasan file Java + `network_security_config.xml`) — data tidak bisa load di luar jaringan tersebut; pertimbangkan satu `ApiConfig` untuk semua endpoint.
 - [ ] `FacilityDetailActivity` memanggil `get_sarana_detail.php` yang **tidak ada** di folder `rikua_api/` (endpoint yatim).
-- [ ] Bug typo di `BlankoActivity.java` baris 51: `BASE_FILE_URL = "http:// 192.168.1.6/..."` ada spasi setelah `http://` → unduh/buka file blanko akan gagal.
+- [ ] Bug typo di `BlankoActivity.java` baris 51: `BASE_FILE_URL = "http:// 192.168.1.16/..."` ada spasi setelah `http://` → unduh/buka file blanko akan gagal.
 - [ ] Backend `RIKUA_auth_backend` (termasuk tabel user/admin, `google_login.php`, `admin_login.php`, dan perubahan autentikasi dashboard) berada di luar repo ini dan belum ikut ter-version.
 
 ## 9. Redesign Form Manajemen Sarana Admin (25 November 2026)

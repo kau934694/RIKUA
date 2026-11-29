@@ -4,10 +4,63 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/surface_cream_light"
     android:fitsSystemWindows="true"
     android:orientation="vertical"
     tools:context=".AdminDashboardActivity">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:background="@color/surface_white"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp">
+
+        <ImageButton
+            android:id="@+id/btn_notifikasi"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/admin_cd_menu"
+            android:padding="12dp"
+            android:src="@drawable/ic_menu"
+            app:tint="@color/primary_forest" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="serif"
+                android:text="@string/app_name"
+                android:textColor="@color/primary_forest_deep"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/admin_title_dashboard"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btn_keluar"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/admin_cd_keluar"
+            android:padding="12dp"
+            android:src="@drawable/ic_nav_logout"
+            app:tint="@color/primary_forest" />
+    </LinearLayout>
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -20,38 +73,40 @@
             android:layout_height="match_parent"
             android:clipToPadding="false"
             android:fillViewport="true"
-            android:paddingBottom="20dp">
+            android:paddingBottom="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- Header petugas: hijau dalam khas area admin (varian login admin) -->
-                <FrameLayout
+                <LinearLayout
+                    android:id="@+id/layout_konten"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_auth_header_admin">
+                    android:orientation="vertical"
+                    android:paddingBottom="12dp"
+                    android:visibility="gone"
+                    tools:visibility="visible">
 
-                    <LinearLayout
+                    <com.google.android.material.card.MaterialCardView
+                        style="@style/Widget.Rikua.FlatCard"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:paddingStart="@dimen/page_gutter"
-                        android:paddingTop="16dp"
-                        android:paddingEnd="@dimen/page_gutter"
-                        android:paddingBottom="22dp">
+                        android:layout_marginStart="@dimen/page_gutter"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginEnd="@dimen/page_gutter">
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:baselineAligned="false"
                             android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:orientation="horizontal"
+                            android:padding="16dp">
 
                             <FrameLayout
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
+                                android:layout_width="54dp"
+                                android:layout_height="54dp"
                                 android:background="@drawable/bg_admin_avatar">
 
                                 <TextView
@@ -60,7 +115,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_gravity="center"
                                     android:fontFamily="serif"
-                                    android:textColor="@color/gold_accent"
+                                    android:textColor="@color/primary_forest_deep"
                                     android:textSize="19sp"
                                     android:textStyle="bold"
                                     tools:text="AR" />
@@ -74,84 +129,82 @@
                                 android:orientation="vertical">
 
                                 <TextView
+                                    android:id="@+id/tv_sapaan"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="@string/admin_sapaan"
-                                    android:textColor="@color/text_white_80"
-                                    android:textSize="13sp" />
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="13sp"
+                                    tools:text="@string/admin_sapaan_pagi" />
 
                                 <TextView
                                     android:id="@+id/tv_nama_petugas"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="1dp"
+                                    android:layout_marginTop="2dp"
                                     android:ellipsize="end"
                                     android:maxLines="1"
-                                    android:textColor="@color/text_white"
+                                    android:textColor="@color/text_primary"
                                     android:textSize="18sp"
                                     android:textStyle="bold"
-                                    tools:text="Ahmad Rifai" />
+                                    tools:text="Nama petugas" />
 
                                 <TextView
                                     android:id="@+id/tv_peran"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
-                                    android:fontFamily="sans-serif-medium"
-                                    android:letterSpacing="0.06"
                                     android:text="@string/admin_peran_petugas"
-                                    android:textColor="@color/gold_accent"
+                                    android:textColor="@color/primary_forest"
                                     android:textSize="12sp" />
                             </LinearLayout>
 
-                            <ImageButton
-                                android:id="@+id/btn_notifikasi"
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
-                                android:background="?attr/selectableItemBackgroundBorderless"
-                                android:contentDescription="@string/admin_cd_notifikasi"
-                                android:padding="12dp"
-                                android:src="@drawable/ic_admin_bell"
-                                app:tint="@color/text_white" />
-
-                            <ImageButton
-                                android:id="@+id/btn_keluar"
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
-                                android:layout_marginStart="4dp"
-                                android:background="?attr/selectableItemBackgroundBorderless"
-                                android:contentDescription="@string/admin_cd_keluar"
-                                android:padding="12dp"
-                                android:src="@drawable/ic_nav_logout"
-                                app:tint="@color/text_white" />
+                            <TextView
+                                android:id="@+id/tv_status_server"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:background="@color/status_green_container"
+                                android:gravity="center"
+                                android:paddingStart="8dp"
+                                android:paddingTop="6dp"
+                                android:paddingEnd="8dp"
+                                android:paddingBottom="6dp"
+                                android:text="@string/admin_server_terhubung"
+                                android:textColor="@color/badge_emerald_text"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
                         </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
 
-                        <TextView
-                            android:id="@+id/tv_tanggal_hari_ini"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="14dp"
-                            android:textColor="@color/text_white_80"
-                            android:textSize="12sp"
-                            tools:text="Kamis, 19 November 2026" />
-                    </LinearLayout>
-                </FrameLayout>
+                    <TextView
+                        android:id="@+id/tv_tanggal_hari_ini"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/page_gutter"
+                        android:layout_marginTop="12dp"
+                        android:layout_marginEnd="@dimen/page_gutter"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp"
+                        tools:text="Kamis, 19 November 2026" />
 
-                <!-- Isi dashboard: hilang selama muat pertama, diganti spinner -->
-                <LinearLayout
-                    android:id="@+id/layout_konten"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone"
-                    tools:visibility="visible">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/page_gutter"
+                        android:layout_marginTop="24dp"
+                        android:layout_marginEnd="@dimen/page_gutter"
+                        android:accessibilityHeading="true"
+                        android:text="@string/admin_seksi_ringkasan"
+                        android:textColor="@color/text_primary"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        tools:targetApi="28" />
 
-                    <!-- Ringkasan kerja 2x2: angka hanya dari API, satu tile ikon per kartu -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/grid_margin"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginTop="10dp"
                         android:layout_marginEnd="@dimen/grid_margin"
                         android:baselineAligned="false"
                         android:orientation="horizontal">
@@ -164,29 +217,30 @@
                             android:layout_margin="4dp"
                             android:layout_weight="1"
                             android:clickable="true"
+                            android:contentDescription="@string/admin_cd_buka_pendaftaran"
                             android:focusable="true"
-                            android:minHeight="104dp">
+                            android:minHeight="112dp"
+                            app:cardBackgroundColor="@color/badge_blue_bg"
+                            app:strokeWidth="0dp">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
+                                android:layout_height="match_parent"
                                 android:orientation="vertical"
                                 android:padding="12dp">
 
                                 <ImageView
-                                    android:layout_width="32dp"
-                                    android:layout_height="32dp"
-                                    android:background="@drawable/bg_admin_icon_tile"
+                                    android:layout_width="28dp"
+                                    android:layout_height="28dp"
                                     android:contentDescription="@null"
-                                    android:padding="7dp"
                                     android:src="@drawable/ic_how_to_reg"
-                                    app:tint="@color/admin_teal" />
+                                    app:tint="@color/badge_blue_text" />
 
                                 <TextView
                                     android:id="@+id/tv_ringkas_daftar"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="8dp"
+                                    android:layout_marginTop="5dp"
                                     android:textColor="@color/text_primary"
                                     android:textSize="22sp"
                                     android:textStyle="bold" />
@@ -194,9 +248,8 @@
                                 <TextView
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="1dp"
                                     android:text="@string/admin_ringkas_pendaftaran_baru"
-                                    android:textColor="@color/text_muted"
+                                    android:textColor="@color/text_secondary"
                                     android:textSize="12sp" />
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
@@ -209,21 +262,22 @@
                             android:layout_margin="4dp"
                             android:layout_weight="1"
                             android:clickable="true"
+                            android:contentDescription="@string/admin_cd_buka_pendaftaran"
                             android:focusable="true"
-                            android:minHeight="104dp">
+                            android:minHeight="112dp"
+                            app:cardBackgroundColor="@color/gold_container"
+                            app:strokeWidth="0dp">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
+                                android:layout_height="match_parent"
                                 android:orientation="vertical"
                                 android:padding="12dp">
 
                                 <ImageView
-                                    android:layout_width="32dp"
-                                    android:layout_height="32dp"
-                                    android:background="@drawable/bg_admin_icon_tile"
+                                    android:layout_width="28dp"
+                                    android:layout_height="28dp"
                                     android:contentDescription="@null"
-                                    android:padding="7dp"
                                     android:src="@drawable/ic_description"
                                     app:tint="@color/gold_dark" />
 
@@ -231,7 +285,7 @@
                                     android:id="@+id/tv_ringkas_dokumen"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="8dp"
+                                    android:layout_marginTop="5dp"
                                     android:textColor="@color/text_primary"
                                     android:textSize="22sp"
                                     android:textStyle="bold" />
@@ -239,377 +293,405 @@
                                 <TextView
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="1dp"
                                     android:text="@string/admin_ringkas_dokumen"
-                                    android:textColor="@color/text_muted"
+                                    android:textColor="@color/text_secondary"
                                     android:textSize="12sp" />
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
 
-                    <LinearLayout
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_ringkas_konsul"
+                        style="@style/Widget.Rikua.FlatCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="72dp"
+                        android:layout_marginStart="@dimen/grid_margin"
+                        android:layout_marginTop="4dp"
+                        android:layout_marginEnd="@dimen/grid_margin"
+                        android:clickable="false"
+                        android:focusable="false"
+                        app:cardBackgroundColor="@color/status_green_container"
+                        app:strokeWidth="0dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="14dp">
+
+                            <ImageView
+                                android:layout_width="30dp"
+                                android:layout_height="30dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_person"
+                                app:tint="@color/badge_emerald_text" />
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="10dp"
+                                android:layout_weight="1"
+                                android:text="@string/admin_ringkas_konsultasi"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="14sp" />
+
+                            <TextView
+                                android:id="@+id/tv_ringkas_konsul"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/text_primary"
+                                android:textSize="20sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_ringkas_akad"
+                        style="@style/Widget.Rikua.FlatCard"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/grid_margin"
-                        android:layout_marginEnd="@dimen/grid_margin"
-                        android:baselineAligned="false"
-                        android:orientation="horizontal">
+                        android:layout_marginStart="@dimen/page_gutter"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginEnd="@dimen/page_gutter"
+                        android:clickable="true"
+                        android:contentDescription="@string/admin_cd_lihat_jadwal"
+                        android:focusable="true"
+                        app:cardBackgroundColor="@color/primary_forest_deep"
+                        app:strokeWidth="0dp">
 
-                        <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/card_ringkas_akad"
-                            style="@style/Widget.Rikua.FlatCard"
-                            android:layout_width="0dp"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_margin="4dp"
-                            android:layout_weight="1"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:minHeight="104dp">
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="18dp">
 
                             <LinearLayout
-                                android:layout_width="match_parent"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:orientation="vertical"
-                                android:padding="12dp">
+                                android:layout_weight="1"
+                                android:orientation="vertical">
 
-                                <ImageView
-                                    android:layout_width="32dp"
-                                    android:layout_height="32dp"
-                                    android:background="@drawable/bg_admin_icon_tile"
-                                    android:contentDescription="@null"
-                                    android:padding="7dp"
-                                    android:src="@drawable/ic_calendar"
-                                    app:tint="@color/primary_forest" />
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/admin_ringkas_akad"
+                                    android:textColor="@color/text_white_80"
+                                    android:textSize="14sp" />
 
                                 <TextView
                                     android:id="@+id/tv_ringkas_akad"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="8dp"
-                                    android:textColor="@color/text_primary"
-                                    android:textSize="22sp"
+                                    android:layout_marginTop="4dp"
+                                    android:textColor="@color/text_white"
+                                    android:textSize="32sp"
                                     android:textStyle="bold" />
 
                                 <TextView
-                                    android:layout_width="match_parent"
+                                    android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="1dp"
-                                    android:text="@string/admin_ringkas_akad"
-                                    android:textColor="@color/text_muted"
+                                    android:text="@string/admin_jadwal_bulan_ini"
+                                    android:textColor="@color/text_white_80"
                                     android:textSize="12sp" />
                             </LinearLayout>
-                        </com.google.android.material.card.MaterialCardView>
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_cek_kalender"
+                                android:layout_width="wrap_content"
+                                android:layout_height="48dp"
+                                android:layout_marginStart="8dp"
+                                android:text="@string/admin_cek_kalender"
+                                android:textColor="@color/primary_forest_deep"
+                                android:textSize="13sp"
+                                app:backgroundTint="@color/surface_white"
+                                app:cornerRadius="@dimen/radius_control" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:id="@+id/section_jadwal_terdekat"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/section_gap"
+                        android:orientation="vertical">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="@dimen/page_gutter"
+                            android:paddingEnd="@dimen/page_gutter">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:accessibilityHeading="true"
+                                android:text="@string/admin_seksi_jadwal_terdekat"
+                                android:textColor="@color/text_primary"
+                                android:textSize="18sp"
+                                android:textStyle="bold"
+                                tools:targetApi="28" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/tv_jadwal_lihat_semua"
+                                android:layout_width="wrap_content"
+                                android:layout_height="48dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="@string/admin_lihat_semua"
+                                android:textColor="@color/primary_forest"
+                                android:textSize="13sp"
+                                app:backgroundTint="@android:color/transparent"
+                                app:cornerRadius="@dimen/radius_control" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/layout_jadwal_memuat"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/page_gutter"
+                            android:layout_marginTop="8dp"
+                            android:layout_marginEnd="@dimen/page_gutter"
+                            android:gravity="center_vertical"
+                            android:orientation="vertical"
+                            android:visibility="visible">
+
+                            <ProgressBar
+                                android:id="@+id/progress_jadwal"
+                                style="?android:attr/progressBarStyleHorizontal"
+                                android:layout_width="match_parent"
+                                android:layout_height="3dp"
+                                android:contentDescription="@string/admin_jadwal_memuat"
+                                android:indeterminate="true"
+                                android:indeterminateTint="@color/primary_forest" />
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="@string/admin_jadwal_memuat"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/layout_jadwal_kosong"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/page_gutter"
+                            android:layout_marginTop="8dp"
+                            android:layout_marginEnd="@dimen/page_gutter"
+                            android:background="@drawable/bg_admin_icon_clickable"
+                            android:gravity="center"
+                            android:minHeight="88dp"
+                            android:orientation="vertical"
+                            android:padding="16dp"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center"
+                                android:text="@string/admin_jadwal_kosong"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="14sp" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/layout_jadwal_error"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/page_gutter"
+                            android:layout_marginTop="8dp"
+                            android:layout_marginEnd="@dimen/page_gutter"
+                            android:background="@drawable/bg_admin_icon_clickable"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="16dp"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:id="@+id/tv_jadwal_error"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="14sp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_jadwal_coba_lagi"
+                                android:layout_width="wrap_content"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="8dp"
+                                android:text="@string/admin_coba_lagi"
+                                android:textColor="@color/primary_forest"
+                                app:backgroundTint="@color/surface_white"
+                                app:cornerRadius="@dimen/radius_control"
+                                app:strokeColor="@color/primary_forest"
+                                app:strokeWidth="1dp" />
+                        </LinearLayout>
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rv_jadwal_terdekat"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:nestedScrollingEnabled="false"
+                            android:overScrollMode="never"
+                            android:visibility="gone"
+                            tools:listitem="@layout/item_admin_jadwal_ringkas" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/section_antrean"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/section_gap"
+                        android:orientation="vertical">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingStart="@dimen/page_gutter"
+                            android:paddingEnd="@dimen/page_gutter">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:accessibilityHeading="true"
+                                android:text="@string/admin_seksi_antrean"
+                                android:textColor="@color/text_primary"
+                                android:textSize="18sp"
+                                android:textStyle="bold"
+                                tools:targetApi="28" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_lihat_semua"
+                                android:layout_width="wrap_content"
+                                android:layout_height="48dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="@string/admin_lihat_semua"
+                                android:textColor="@color/primary_forest"
+                                android:textSize="13sp"
+                                android:visibility="gone"
+                                app:backgroundTint="@android:color/transparent"
+                                app:cornerRadius="@dimen/radius_control" />
+                        </LinearLayout>
 
                         <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/card_ringkas_konsul"
                             style="@style/Widget.Rikua.FlatCard"
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_margin="4dp"
-                            android:layout_weight="1"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:minHeight="104dp">
+                            android:layout_marginStart="@dimen/page_gutter"
+                            android:layout_marginTop="8dp"
+                            android:layout_marginEnd="@dimen/page_gutter">
 
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:orientation="vertical"
-                                android:padding="12dp">
+                                android:padding="8dp">
 
-                                <ImageView
-                                    android:layout_width="32dp"
-                                    android:layout_height="32dp"
-                                    android:background="@drawable/bg_admin_icon_tile"
-                                    android:contentDescription="@null"
-                                    android:padding="7dp"
-                                    android:src="@drawable/ic_chat"
-                                    app:tint="@color/badge_blue_text" />
-
-                                <TextView
-                                    android:id="@+id/tv_ringkas_konsul"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="8dp"
-                                    android:textColor="@color/text_primary"
-                                    android:textSize="22sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
+                                <androidx.recyclerview.widget.RecyclerView
+                                    android:id="@+id/rv_antrean"
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="1dp"
-                                    android:text="@string/admin_ringkas_konsultasi"
-                                    android:textColor="@color/text_muted"
-                                    android:textSize="12sp" />
+                                    android:nestedScrollingEnabled="false"
+                                    android:overScrollMode="never" />
+
+                                <TextView
+                                    android:id="@+id/tv_kosong_antrean"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center"
+                                    android:minHeight="80dp"
+                                    android:padding="16dp"
+                                    android:text="@string/admin_kosong_antrean"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="14sp"
+                                    android:visibility="gone"
+                                    tools:visibility="visible" />
                             </LinearLayout>
                         </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
 
-                    <!-- Antrean berkas perlu diperiksa -->
                     <LinearLayout
+                        android:id="@+id/section_kuota"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/page_gutter"
                         android:layout_marginTop="@dimen/section_gap"
-                        android:layout_marginEnd="@dimen/page_gutter"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:orientation="vertical">
 
                         <TextView
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_marginStart="@dimen/page_gutter"
+                            android:layout_marginEnd="@dimen/page_gutter"
                             android:accessibilityHeading="true"
-                            android:text="@string/admin_seksi_antrean"
+                            android:text="@string/admin_akad_terdekat"
                             android:textColor="@color/text_primary"
-                            android:textSize="16sp"
+                            android:textSize="18sp"
                             android:textStyle="bold"
                             tools:targetApi="28" />
 
-                        <TextView
-                            android:id="@+id/btn_lihat_semua"
-                            android:layout_width="wrap_content"
-                            android:layout_height="48dp"
-                            android:background="?attr/selectableItemBackground"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:fontFamily="sans-serif-medium"
-                            android:gravity="center"
-                            android:paddingStart="10dp"
-                            android:paddingEnd="4dp"
-                            android:text="@string/admin_lihat_semua"
-                            android:textColor="@color/admin_teal"
-                            android:textSize="13sp" />
+                        <com.google.android.material.card.MaterialCardView
+                            style="@style/Widget.Rikua.FlatCard"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/page_gutter"
+                            android:layout_marginTop="8dp"
+                            android:layout_marginEnd="@dimen/page_gutter">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:padding="14dp">
+
+                                <androidx.recyclerview.widget.RecyclerView
+                                    android:id="@+id/rv_kuota"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:clipToPadding="false"
+                                    android:nestedScrollingEnabled="false"
+                                    android:overScrollMode="never"
+                                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                                    tools:listitem="@layout/item_admin_kuota_hari" />
+
+                                <TextView
+                                    android:id="@+id/tv_kuota_kosong"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center"
+                                    android:minHeight="64dp"
+                                    android:text="@string/admin_kuota_kosong"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="13sp"
+                                    android:visibility="gone" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
                     </LinearLayout>
 
-                    <com.google.android.material.card.MaterialCardView
-                        style="@style/Widget.Rikua.FlatCard"
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_periksa_berkas"
+                        style="@style/Widget.Rikua.AuthButton"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="52dp"
                         android:layout_marginStart="@dimen/page_gutter"
-                        android:layout_marginTop="8dp"
-                        android:layout_marginEnd="@dimen/page_gutter">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:padding="8dp">
-
-                            <androidx.recyclerview.widget.RecyclerView
-                                android:id="@+id/rv_antrean"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:nestedScrollingEnabled="false"
-                                android:overScrollMode="never" />
-
-                            <TextView
-                                android:id="@+id/tv_kosong_antrean"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:drawablePadding="8dp"
-                                android:gravity="center"
-                                android:padding="20dp"
-                                android:text="@string/admin_kosong_antrean"
-                                android:textColor="@color/text_muted"
-                                android:textSize="13sp"
-                                android:visibility="gone"
-                                app:drawableTopCompat="@drawable/ic_check_circle"
-                                tools:visibility="visible" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <!-- Kuota akad 7 hari ke depan -->
-                    <com.google.android.material.card.MaterialCardView
-                        style="@style/Widget.Rikua.FlatCard"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/page_gutter"
-                        android:layout_marginTop="@dimen/section_gap"
-                        android:layout_marginEnd="@dimen/page_gutter">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:padding="14dp">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:accessibilityHeading="true"
-                                android:text="@string/admin_akad_terdekat"
-                                android:textColor="@color/text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold"
-                                tools:targetApi="28" />
-
-                            <androidx.recyclerview.widget.RecyclerView
-                                android:id="@+id/rv_kuota"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="10dp"
-                                android:clipToPadding="false"
-                                android:nestedScrollingEnabled="false"
-                                android:orientation="horizontal"
-                                android:overScrollMode="never"
-                                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                                tools:listitem="@layout/item_admin_kuota_hari" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <!-- Aksi cepat -->
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/page_gutter"
-                        android:layout_marginTop="@dimen/section_gap"
+                        android:layout_marginTop="24dp"
                         android:layout_marginEnd="@dimen/page_gutter"
-                        android:accessibilityHeading="true"
-                        android:text="@string/admin_seksi_aksi"
-                        android:textColor="@color/text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        tools:targetApi="28" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/grid_margin"
-                        android:layout_marginTop="8dp"
-                        android:layout_marginEnd="@dimen/grid_margin"
-                        android:baselineAligned="false"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:id="@+id/aksi_sarana"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_margin="4dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_admin_icon_clickable"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center_horizontal"
-                            android:minHeight="92dp"
-                            android:orientation="vertical"
-                            android:paddingTop="14dp"
-                            android:paddingBottom="10dp">
-
-                            <ImageView
-                                android:layout_width="30dp"
-                                android:layout_height="30dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_mosque"
-                                app:tint="@color/admin_teal" />
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:gravity="center"
-                                android:text="@string/admin_aksi_sarana"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/aksi_blanko"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_margin="4dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_admin_icon_clickable"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center_horizontal"
-                            android:minHeight="92dp"
-                            android:orientation="vertical"
-                            android:paddingTop="14dp"
-                            android:paddingBottom="10dp">
-
-                            <ImageView
-                                android:layout_width="30dp"
-                                android:layout_height="30dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_nav_forms"
-                                app:tint="@color/admin_teal" />
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:gravity="center"
-                                android:text="@string/admin_aksi_blanko"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/aksi_pengumuman"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_margin="4dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_admin_icon_clickable"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center_horizontal"
-                            android:minHeight="92dp"
-                            android:orientation="vertical"
-                            android:paddingTop="14dp"
-                            android:paddingBottom="10dp">
-
-                            <ImageView
-                                android:layout_width="30dp"
-                                android:layout_height="30dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_campaign"
-                                app:tint="@color/admin_teal" />
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:gravity="center"
-                                android:text="@string/admin_aksi_pengumuman"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/aksi_konsultasi"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_margin="4dp"
-                            android:layout_weight="1"
-                            android:background="@drawable/bg_admin_icon_clickable"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:gravity="center_horizontal"
-                            android:minHeight="92dp"
-                            android:orientation="vertical"
-                            android:paddingTop="14dp"
-                            android:paddingBottom="10dp">
-
-                            <ImageView
-                                android:layout_width="30dp"
-                                android:layout_height="30dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_chat"
-                                app:tint="@color/admin_teal" />
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="8dp"
-                                android:gravity="center"
-                                android:text="@string/admin_aksi_konsultasi"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="12sp" />
-                        </LinearLayout>
-                    </LinearLayout>
+                        android:text="@string/admin_btn_periksa_berkas"
+                        app:icon="@drawable/ic_description"
+                        app:iconTint="@color/text_white" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_simkah"
@@ -617,18 +699,16 @@
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
                         android:layout_marginStart="@dimen/page_gutter"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginTop="10dp"
                         android:layout_marginEnd="@dimen/page_gutter"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
                         android:text="@string/admin_buka_simkah"
-                        android:textColor="@color/admin_teal"
+                        android:textColor="@color/primary_forest"
                         android:textSize="14sp"
                         app:cornerRadius="@dimen/radius_control"
                         app:icon="@drawable/ic_compass"
                         app:iconGravity="textStart"
-                        app:iconTint="@color/admin_teal"
-                        app:strokeColor="@color/admin_teal" />
+                        app:iconTint="@color/primary_forest"
+                        app:strokeColor="@color/primary_forest" />
 
                     <TextView
                         android:layout_width="match_parent"
@@ -636,24 +716,39 @@
                         android:layout_marginStart="@dimen/page_gutter"
                         android:layout_marginTop="8dp"
                         android:layout_marginEnd="@dimen/page_gutter"
-                        android:drawablePadding="6dp"
-                        android:gravity="center_vertical"
+                        android:gravity="center"
                         android:text="@string/admin_catatan_simkah"
-                        android:textColor="@color/text_muted"
-                        android:textSize="12sp"
-                        app:drawableStartCompat="@drawable/ic_info"
-                        app:drawableTint="@color/text_muted" />
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
-        <ProgressBar
-            android:id="@+id/progress_dashboard"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:contentDescription="@string/admin_memuat"
-            android:indeterminateTint="@color/admin_teal" />
+        <LinearLayout
+            android:id="@+id/layout_memuat_dashboard"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/surface_cream_light"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="gone">
+
+            <ProgressBar
+                android:id="@+id/progress_dashboard"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/admin_memuat"
+                android:indeterminateTint="@color/primary_forest" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/admin_memuat"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/layout_error"
@@ -687,14 +782,12 @@
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:layout_marginTop="16dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
                 android:paddingStart="28dp"
                 android:paddingEnd="28dp"
                 android:text="@string/admin_coba_lagi"
                 android:textColor="@color/text_white"
                 android:textSize="14sp"
-                app:backgroundTint="@color/admin_teal"
+                app:backgroundTint="@color/primary_forest"
                 app:cornerRadius="@dimen/radius_control" />
         </LinearLayout>
     </FrameLayout>

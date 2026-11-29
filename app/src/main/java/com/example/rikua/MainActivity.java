@@ -57,7 +57,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String WHATSAPP_MESSAGE = "Assalamu'alaikum, saya ingin bertanya terkait layanan KUA Randudongkal.";
     private static final String URL_SIMKAH = "https://simkah.kemenag.go.id";
 
-    private static final String API_KUOTA = "http://192.168.1.6/rikua_api/get_kuota.php";
+    private static final String API_KUOTA = "http://192.168.1.16/rikua_api/get_kuota.php";
 
     private static final boolean HITUNG_DRAF_UNTUK_UJI = true;
 
@@ -77,8 +77,8 @@ public class MainActivity extends AppCompatActivity {
     private View cardSearchResults;
     private LinearLayout layoutSearchResults;
 
-    private static final String URL_SARANA = "http://192.168.1.6/rikua_api/get_sarana.php";
-    private static final String URL_GAMBAR_SARANA = "http://192.168.1.6/rikua_api/uploads/";
+    private static final String URL_SARANA = "http://192.168.1.16/rikua_api/get_sarana.php";
+    private static final String URL_GAMBAR_SARANA = "http://192.168.1.16/rikua_api/uploads/";
 
     private final List<FacilityItem> daftarFasilitasGlobal = new ArrayList<>();
 
@@ -651,7 +651,7 @@ public class MainActivity extends AppCompatActivity {
         return (int) (value * getResources().getDisplayMetrics().density);
     }
 
-    private static final String URL_LAYANAN = "http://192.168.1.6/rikua_api/get_layanan.php";
+    private static final String URL_LAYANAN = "http://192.168.1.16/rikua_api/get_layanan.php";
 
     private final List<ServiceItem> daftarLayananFilter = new ArrayList<>();
 

@@ -8,7 +8,7 @@ public final class ApiConfig {
     }
 
     public static final String BASE_URL =
-            "http://192.168.1.6/RIKUA_auth_backend/";
+            "http://192.168.1.16/RIKUA_auth_backend/";
 
     public static final String GOOGLE_LOGIN =
             BASE_URL + "auth/google_login.php";
@@ -33,6 +33,14 @@ public final class ApiConfig {
             BASE_URL + "admin_update_sarana.php";
     public static final String ADMIN_DELETE_SARANA =
             BASE_URL + "admin_delete_sarana.php";
+    public static final String ADMIN_GET_BLANKO =
+            BASE_URL + "admin_get_blanko.php";
+    public static final String ADMIN_CREATE_BLANKO =
+            BASE_URL + "admin_create_blanko.php";
+    public static final String ADMIN_UPDATE_BLANKO =
+            BASE_URL + "admin_update_blanko.php";
+    public static final String ADMIN_DELETE_BLANKO =
+            BASE_URL + "admin_delete_blanko.php";
 
     // Portal SIMKAH tempat petugas melakukan input resmi.
     public static final String URL_SIMKAH_PETUGAS =

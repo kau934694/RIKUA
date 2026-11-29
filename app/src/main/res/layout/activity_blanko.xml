@@ -188,6 +188,29 @@
                     tools:itemCount="6"
                     tools:listitem="@layout/item_blanko" />
 
+                <LinearLayout
+                    android:id="@+id/layout_empty_blanko_user"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/page_gutter"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginEnd="@dimen/page_gutter"
+                    android:background="@drawable/bg_search_field"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="24dp"
+                    android:visibility="gone"
+                    tools:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/blanko_empty"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
                 <!-- Keadaan gagal muat: pesan dari server + aksi coba lagi. -->
                 <LinearLayout
                     android:id="@+id/layout_error"

@@ -47,16 +47,18 @@ public class BlankoActivity extends AppCompatActivity
 
     private static final int CURRENT_TAB_INDEX = 4; // Blanko = 4
 
-    private static final String API_URL = "http://192.168.1.6/rikua_api/get_blanko.php";
-    private static final String BASE_FILE_URL = "http://192.168.1.6/rikua_api/uploads/blanko/";
+    private static final String API_URL = "http://192.168.1.16/rikua_api/get_blanko.php";
+    private static final String BASE_FILE_URL = "http://192.168.1.16/rikua_api/uploads/blanko/";
 
     private final List<BlankoItem> blankoList = new ArrayList<>();
     private BlankoAdapter adapter;
     private RecyclerView rvBlanko;
     private LinearProgressIndicator progressLoading;
     private LinearLayout layoutError;
+    private LinearLayout layoutEmpty;
     private TextView tvErrorMessage;
     private DrawerLayout drawerLayout;
+    private boolean resumedOnce;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,6 +83,17 @@ public class BlankoActivity extends AppCompatActivity
         setupActionButtons();
         fetchBlankoData();
     }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (resumedOnce) {
+            fetchBlankoData();
+        } else {
+            resumedOnce = true;
+        }
+    }
+
     private void setupToolbar() {
         View btnMenu = findViewById(R.id.btn_menu_drawer);
         if (btnMenu != null) {
@@ -101,6 +114,7 @@ public class BlankoActivity extends AppCompatActivity
         rvBlanko = findViewById(R.id.rv_blanko);
         progressLoading = findViewById(R.id.progress_loading);
         layoutError = findViewById(R.id.layout_error);
+        layoutEmpty = findViewById(R.id.layout_empty_blanko_user);
         tvErrorMessage = findViewById(R.id.tv_error_message);
 
         NavigationView navView = findViewById(R.id.nav_drawer);
@@ -128,6 +142,7 @@ public class BlankoActivity extends AppCompatActivity
                 URL url = new URL(API_URL);
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
+                conn.setUseCaches(false);
                 conn.setConnectTimeout(8000);
                 conn.setReadTimeout(8000);
                 conn.connect();
@@ -155,20 +170,16 @@ public class BlankoActivity extends AppCompatActivity
                 }
 
                 JSONArray dataArray = jsonResponse.optJSONArray("data");
-                if (dataArray == null || dataArray.length() == 0) {
-                    throw new Exception("Tidak ada data blanko tersedia.");
-                }
-
                 List<BlankoItem> fetched = new ArrayList<>();
-                for (int i = 0; i < dataArray.length(); i++) {
+                for (int i = 0; dataArray != null && i < dataArray.length(); i++) {
                     JSONObject obj = dataArray.getJSONObject(i);
 
-                    String id = obj.optString("id", String.valueOf(i + 1));
-                    String kode = obj.optString("kode", "N" + (i + 1));
-                    String judul = obj.optString("judul", "Blanko " + kode);
-                    String deskripsi = obj.optString("deskripsi", "Formulir resmi KUA model " + kode);
-                    String fileSize = obj.optString("file_size", "-");
-                    String kategori = obj.optString("kategori", "Wajib");
+                    String id = obj.optString("id", "");
+                    String kode = obj.optString("kode", "");
+                    String judul = obj.optString("nama", "");
+                    String deskripsi = obj.optString("deskripsi", "");
+                    String fileSize = obj.optString("ukuran", "-");
+                    String kategori = obj.optString("syarat", "");
                     String fileUrl = obj.optString("file_url", "").trim();
 
                     fetched.add(new BlankoItem(id, kode, judul, deskripsi,
@@ -180,7 +191,8 @@ public class BlankoActivity extends AppCompatActivity
                     blankoList.clear();
                     blankoList.addAll(fetched);
                     adapter.submitList(blankoList);
-                    rvBlanko.setVisibility(View.VISIBLE);
+                    rvBlanko.setVisibility(fetched.isEmpty() ? View.GONE : View.VISIBLE);
+                    layoutEmpty.setVisibility(fetched.isEmpty() ? View.VISIBLE : View.GONE);
                     layoutError.setVisibility(View.GONE);
                 });
 
@@ -191,6 +203,7 @@ public class BlankoActivity extends AppCompatActivity
                 runOnUiThread(() -> {
                     showLoading(false);
                     rvBlanko.setVisibility(View.GONE);
+                    layoutEmpty.setVisibility(View.GONE);
                     layoutError.setVisibility(View.VISIBLE);
                     tvErrorMessage.setText(errorMsg);
                 });
@@ -289,6 +302,7 @@ public class BlankoActivity extends AppCompatActivity
         progressLoading.setVisibility(loading ? View.VISIBLE : View.GONE);
         if (loading) {
             layoutError.setVisibility(View.GONE);
+            layoutEmpty.setVisibility(View.GONE);
             rvBlanko.setVisibility(View.GONE);
         }
     }
