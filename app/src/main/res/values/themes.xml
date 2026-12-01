@@ -25,6 +25,11 @@
 
     <style name="Theme.Rikua" parent="Base.Theme.Rikua" />
 
+    <style name="Theme.Rikua.AdminAccount" parent="Theme.Rikua">
+        <item name="android:windowBackground">@color/surface_cream_light</item>
+        <item name="android:colorBackground">@color/surface_cream_light</item>
+    </style>
+
     <!-- Custom Card Style -->
     <style name="Widget.Rikua.CardView" parent="Widget.Material3.CardView.Elevated">
         <item name="cardCornerRadius">18dp</item>

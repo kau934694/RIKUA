@@ -3,7 +3,11 @@ package com.example.rikua;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewParent;
 import android.view.Window;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -20,6 +24,13 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import com.bumptech.glide.Glide;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.gms.maps.CameraUpdateFactory;
+import com.google.android.gms.maps.GoogleMap;
+import com.google.android.gms.maps.MapView;
+import com.google.android.gms.maps.OnMapReadyCallback;
+import com.google.android.gms.maps.model.LatLng;
+import com.google.android.gms.maps.model.Marker;
+import com.google.android.gms.maps.model.MarkerOptions;
 
 import org.json.JSONObject;
 
@@ -41,7 +52,7 @@ import java.net.URL;
  * - Tombol "Konsultasi"      -> Intent VIEW ke WhatsApp admin KUA Randudongkal.
  * - Tombol back toolbar      -> finish().
  */
-public class FacilityDetailActivity extends AppCompatActivity {
+public class FacilityDetailActivity extends AppCompatActivity implements OnMapReadyCallback {
 
     /** Kunci extra: objek FacilityItem (Serializable). */
     public static final String EXTRA_FACILITY = "extra_facility";
@@ -50,7 +61,7 @@ public class FacilityDetailActivity extends AppCompatActivity {
 
     // Basis endpoint detail (Laragon). Mengikuti host API direktori sarana.
     private static final String DETAIL_API_URL =
-            "http://192.168.1.16/rikua_api/get_sarana_detail.php";
+            "http://10.144.119.251/rikua_api/get_sarana_detail.php";
     // Nomor WhatsApp admin KUA Randudongkal (konsultasi kemasjidan & wakaf).
     private static final String ADMIN_WHATSAPP = "6281234567890";
 
@@ -58,10 +69,26 @@ public class FacilityDetailActivity extends AppCompatActivity {
 
     // Data
     private FacilityItem facility;
-    private String latitude;
-    private String longitude;
+    private Double latitude;
+    private Double longitude;
 
     // Views
+    private MapView mapView;
+    private TextView tvMapStatus;
+    private TextView tvLocationUnavailable;
+    private View btnOpenMaps;
+    private GoogleMap googleMap;
+    private Marker facilityMarker;
+    private boolean mapViewInitialized;
+    private boolean mapReady;
+    private boolean mapLoaded;
+    private boolean mapFailed;
+    private final Handler mapHandler = new Handler(Looper.getMainLooper());
+    private final Runnable mapLoadTimeout = () -> {
+        mapFailed = true;
+        updateMapState();
+    };
+
     private ImageView ivHeader;
     private TextView tvCategoryBadge;
     private TextView tvName;
@@ -90,6 +117,7 @@ public class FacilityDetailActivity extends AppCompatActivity {
         readIntentData();
         bindBasicData();
         setupActionButtons();
+        setupMap(savedInstanceState);
         setupBottomNavigation();
 
         // Kaya data: coba ambil field detail tambahan dari server.
@@ -134,6 +162,10 @@ public class FacilityDetailActivity extends AppCompatActivity {
         tvValTakmir = findViewById(R.id.tv_val_takmir);
         tvValPhone = findViewById(R.id.tv_val_phone);
         tvValEmail = findViewById(R.id.tv_val_email);
+        mapView = findViewById(R.id.map_view);
+        tvMapStatus = findViewById(R.id.tv_map_status);
+        tvLocationUnavailable = findViewById(R.id.tv_location_unavailable);
+        btnOpenMaps = findViewById(R.id.btn_open_maps);
     }
 
     private void setupToolbar() {
@@ -178,6 +210,8 @@ public class FacilityDetailActivity extends AppCompatActivity {
         String location = notEmpty(facility.getLocation()) ? facility.getLocation() : PLACEHOLDER;
         tvLocationSummary.setText(location);
         tvValAddress.setText(location);
+        latitude = facility.getLatitude();
+        longitude = facility.getLongitude();
 
         // Kapasitas & keterangan dari list (detail1/detail2) bila field extended belum tiba.
         if (notEmpty(facility.getDetail1())) {
@@ -291,32 +325,127 @@ public class FacilityDetailActivity extends AppCompatActivity {
             tvValCategory.setText(category);
         }
 
-        // Koordinat untuk Google Maps
-        latitude = d.optString("latitude", d.optString("lat", ""));
-        longitude = d.optString("longitude", d.optString("lng", ""));
+        double detailLatitude = d.optDouble(
+                "latitude", d.optDouble("lat", Double.NaN));
+        double detailLongitude = d.optDouble(
+                "longitude", d.optDouble("lng", Double.NaN));
+        if (GeoCoordinates.isValid(detailLatitude, detailLongitude)) {
+            latitude = detailLatitude;
+            longitude = detailLongitude;
+        }
+        updateMapMarker();
+        updateMapState();
     }
 
     private void setupActionButtons() {
-        findViewById(R.id.btn_open_maps).setOnClickListener(v -> openInGoogleMaps());
+        btnOpenMaps.setOnClickListener(v -> openInGoogleMaps());
         findViewById(R.id.btn_consult_wakaf).setOnClickListener(v -> openWhatsAppConsultation());
     }
 
-    /** Membuka Google Maps memakai koordinat bila ada, selain itu berbasis query alamat. */
-    private void openInGoogleMaps() {
-        try {
-            String nameQuery = (facility != null)
-                    ? facility.getName() + " " + facility.getLocation()
-                    : "KUA Randudongkal";
-
-            Uri gmmUri;
-            if (notEmpty(latitude) && notEmpty(longitude)) {
-                // Koordinat: zoom ke titik lokasi sarana.
-                gmmUri = Uri.parse("geo:" + latitude + "," + longitude
-                        + "?q=" + latitude + "," + longitude
-                        + "(" + Uri.encode(nameQuery) + ")");
-            } else {
-                gmmUri = Uri.parse("geo:0,0?q=" + Uri.encode(nameQuery));
+    private void setupMap(Bundle savedInstanceState) {
+        if (!BuildConfig.MAPS_API_KEY_CONFIGURED) {
+            updateMapState();
+            return;
+        }
+        mapView.setOnTouchListener((view, event) -> {
+            ViewParent parent = view.getParent();
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                parent.requestDisallowInterceptTouchEvent(true);
+            } else if (event.getActionMasked() == MotionEvent.ACTION_UP
+                    || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+                parent.requestDisallowInterceptTouchEvent(false);
             }
+            return false;
+        });
+        try {
+            mapView.onCreate(savedInstanceState);
+            mapViewInitialized = true;
+            mapView.getMapAsync(this);
+            updateMapState();
+        } catch (RuntimeException e) {
+            mapFailed = true;
+            updateMapState();
+        }
+    }
+
+    @Override
+    public void onMapReady(GoogleMap map) {
+        googleMap = map;
+        mapReady = true;
+        map.getUiSettings().setZoomControlsEnabled(true);
+        map.getUiSettings().setCompassEnabled(true);
+        updateMapMarker();
+        map.setOnMapLoadedCallback(() -> {
+            mapLoaded = true;
+            mapHandler.removeCallbacks(mapLoadTimeout);
+            updateMapState();
+        });
+        mapHandler.postDelayed(mapLoadTimeout, 12000L);
+        updateMapState();
+    }
+
+    private void updateMapMarker() {
+        if (googleMap == null || !hasValidCoordinates()) {
+            return;
+        }
+        LatLng position = new LatLng(latitude, longitude);
+        if (facilityMarker == null) {
+            facilityMarker = googleMap.addMarker(new MarkerOptions()
+                    .position(position)
+                    .title(facility == null
+                            ? getString(R.string.maps_picker_marker_title)
+                            : facility.getName()));
+        } else {
+            facilityMarker.setPosition(position);
+        }
+        googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(position, 15f));
+    }
+
+    private void updateMapState() {
+        boolean hasCoordinates = hasValidCoordinates();
+        btnOpenMaps.setVisibility(hasCoordinates ? View.VISIBLE : View.GONE);
+        tvLocationUnavailable.setVisibility(hasCoordinates ? View.GONE : View.VISIBLE);
+        if (!hasCoordinates) {
+            mapView.setVisibility(View.GONE);
+            tvMapStatus.setVisibility(View.GONE);
+            return;
+        }
+        if (!BuildConfig.MAPS_API_KEY_CONFIGURED) {
+            mapView.setVisibility(View.GONE);
+            tvMapStatus.setText(R.string.facility_detail_maps_key_missing);
+            tvMapStatus.setVisibility(View.VISIBLE);
+            return;
+        }
+        mapView.setVisibility(mapFailed ? View.GONE : View.VISIBLE);
+        if (mapFailed) {
+            tvMapStatus.setText(R.string.facility_detail_maps_failed);
+            tvMapStatus.setVisibility(View.VISIBLE);
+        } else if (mapLoaded) {
+            tvMapStatus.setVisibility(View.GONE);
+        } else if (!mapReady) {
+            tvMapStatus.setText(R.string.facility_detail_maps_loading);
+            tvMapStatus.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private boolean hasValidCoordinates() {
+        return latitude != null && longitude != null
+                && GeoCoordinates.isValid(latitude, longitude);
+    }
+
+    private void openInGoogleMaps() {
+        if (!hasValidCoordinates()) {
+            showToast(getString(R.string.facility_detail_location_unavailable));
+            return;
+        }
+        try {
+            String latitudeText = Double.toString(latitude);
+            String longitudeText = Double.toString(longitude);
+            String nameQuery = facility == null ? "" : facility.getName();
+            Uri gmmUri;
+            gmmUri = Uri.parse("geo:" + latitudeText + "," + longitudeText
+                    + "?q=" + latitudeText + "," + longitudeText
+                    + "(" + Uri.encode(nameQuery) + ")");
 
             Intent mapIntent = new Intent(Intent.ACTION_VIEW, gmmUri);
             mapIntent.setPackage("com.google.android.apps.maps");
@@ -324,10 +453,8 @@ public class FacilityDetailActivity extends AppCompatActivity {
             if (mapIntent.resolveActivity(getPackageManager()) != null) {
                 startActivity(mapIntent);
             } else {
-                // Fallback ke browser bila aplikasi Maps tak terpasang.
-                String webUri = notEmpty(latitude) && notEmpty(longitude)
-                        ? "https://maps.google.com/?q=" + latitude + "," + longitude
-                        : "https://maps.google.com/?q=" + Uri.encode(nameQuery);
+                String webUri = "https://maps.google.com/?q="
+                        + latitudeText + "," + longitudeText;
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(webUri)));
             }
         } catch (Exception e) {
@@ -406,5 +533,62 @@ public class FacilityDetailActivity extends AppCompatActivity {
 
     private void showToast(String message) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (mapViewInitialized) {
+            mapView.onStart();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (mapViewInitialized) {
+            mapView.onResume();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        if (mapViewInitialized) {
+            mapView.onPause();
+        }
+        super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        if (mapViewInitialized) {
+            mapView.onStop();
+        }
+        super.onStop();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        if (mapViewInitialized) {
+            mapView.onSaveInstanceState(outState);
+        }
+        super.onSaveInstanceState(outState);
+    }
+
+    @Override
+    protected void onDestroy() {
+        mapHandler.removeCallbacks(mapLoadTimeout);
+        if (mapViewInitialized) {
+            mapView.onDestroy();
+        }
+        super.onDestroy();
+    }
+
+    @Override
+    public void onLowMemory() {
+        super.onLowMemory();
+        if (mapViewInitialized) {
+            mapView.onLowMemory();
+        }
     }
 }

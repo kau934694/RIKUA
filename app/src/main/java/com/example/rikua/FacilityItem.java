@@ -37,8 +37,8 @@ public class FacilityItem implements Serializable {
     private String alamatLengkap;
     private String namaPengurus;
     private String kontakPengurus;
-    private double latitude;
-    private double longitude;
+    private double latitude = Double.NaN;
+    private double longitude = Double.NaN;
 
     // 1. Konstruktor 1: Versi 15 Parameter (Dipakai oleh FacilitiesActivity saat parsing JSON)
     public FacilityItem(String id,

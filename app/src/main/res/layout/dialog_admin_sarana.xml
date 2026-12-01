@@ -270,6 +270,38 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:text="@string/admin_sarana_lokasi_label"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_pilih_lokasi_sarana"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="6dp"
+                android:text="@string/admin_sarana_pilih_lokasi"
+                android:textAllCaps="false"
+                android:textColor="@color/on_primary_forest_container"
+                app:backgroundTint="@color/primary_forest_container"
+                app:cornerRadius="@dimen/radius_control"
+                app:icon="@drawable/ic_location"
+                app:iconGravity="textStart"
+                app:iconTint="@color/primary_forest" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:lineSpacingExtra="2dp"
+                android:text="@string/admin_sarana_lokasi_petunjuk"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:text="@string/admin_sarana_gps"
                 android:textColor="@color/text_primary"
                 android:textSize="13sp"

@@ -5,6 +5,11 @@
     <!-- Izin Akses Internet -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
 
     <!-- Visibilitas intent kamera untuk ACTION_IMAGE_CAPTURE (Langkah 5, targetSdk 30+) -->
     <queries>
@@ -20,6 +25,13 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.Rikua">
+
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${MAPS_API_KEY}" />
+        <meta-data
+            android:name="com.google.android.gms.version"
+            android:value="@integer/google_play_services_version" />
 
         <activity
             android:name=".SplashActivity"
@@ -52,6 +64,13 @@
             android:exported="false" />
 
         <activity
+            android:name=".AdminAccountActivity"
+            android:exported="false"
+            android:parentActivityName=".AdminDashboardActivity"
+            android:theme="@style/Theme.Rikua.AdminAccount"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".AdminPendaftaranActivity"
             android:exported="false"
             android:parentActivityName=".AdminDashboardActivity"
@@ -60,13 +79,19 @@
         <activity
             android:name=".AdminPendaftaranDetailActivity"
             android:exported="false"
-            android:parentActivityName=".AdminPendaftaranActivity" />
+            android:parentActivityName=".AdminPendaftaranActivity"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".AdminSaranaActivity"
             android:exported="false"
             android:parentActivityName=".AdminDashboardActivity"
             android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".PilihLokasiMapsActivity"
+            android:exported="false"
+            android:parentActivityName=".AdminSaranaActivity" />
 
         <activity
             android:name=".AdminBlankoActivity"

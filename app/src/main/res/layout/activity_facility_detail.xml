@@ -194,33 +194,9 @@
                     android:orientation="horizontal">
 
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_open_maps"
-                        android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_marginEnd="5dp"
-                        android:layout_weight="1"
-                        android:autoSizeMaxTextSize="13sp"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeTextType="uniform"
-                        android:fontFamily="sans-serif-medium"
-                        android:letterSpacing="0"
-                        android:text="@string/facility_detail_btn_maps"
-                        android:textAllCaps="false"
-                        android:textColor="@color/text_white"
-                        app:backgroundTint="@color/consult_primary"
-                        app:cornerRadius="@dimen/radius_control"
-                        app:icon="@drawable/ic_location"
-                        app:iconGravity="start"
-                        app:iconSize="18dp"
-                        app:iconTint="@color/text_white"
-                        app:rippleColor="@color/primary_forest" />
-
-                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_consult_wakaf"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="48dp"
-                        android:layout_marginStart="5dp"
-                        android:layout_weight="1"
                         android:autoSizeMaxTextSize="13sp"
                         android:autoSizeMinTextSize="10sp"
                         android:autoSizeTextType="uniform"
@@ -236,6 +212,82 @@
                         app:iconSize="18dp"
                         app:iconTint="@color/text_white" />
                 </LinearLayout>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_location_map"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/page_gutter"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginEnd="@dimen/page_gutter"
+                    app:cardBackgroundColor="@color/surface_white"
+                    app:cardCornerRadius="@dimen/radius_card"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/surface_card_border"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="serif"
+                            android:text="@string/facility_detail_location_title"
+                            android:textColor="@color/primary_forest"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_location_unavailable"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="@string/facility_detail_location_unavailable"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/tv_map_status"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:lineSpacingExtra="2dp"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp"
+                            android:visibility="gone" />
+
+                        <com.google.android.gms.maps.MapView
+                            android:id="@+id/map_view"
+                            android:layout_width="match_parent"
+                            android:layout_height="220dp"
+                            android:layout_marginTop="10dp"
+                            android:contentDescription="@string/facility_detail_map_description"
+                            android:visibility="gone" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_open_maps"
+                            android:layout_width="match_parent"
+                            android:layout_height="48dp"
+                            android:layout_marginTop="12dp"
+                            android:autoSizeMaxTextSize="14sp"
+                            android:autoSizeMinTextSize="11sp"
+                            android:autoSizeTextType="uniform"
+                            android:fontFamily="sans-serif-medium"
+                            android:text="@string/facility_detail_btn_maps"
+                            android:textAllCaps="false"
+                            android:textColor="@color/text_white"
+                            app:backgroundTint="@color/consult_primary"
+                            app:cornerRadius="@dimen/radius_control"
+                            app:icon="@drawable/ic_location"
+                            app:iconGravity="start"
+                            app:iconSize="18dp"
+                            app:iconTint="@color/text_white" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
                 <!-- Spec sheet: satu permukaan, tiga grup, label kiri nilai kanan -->
                 <LinearLayout

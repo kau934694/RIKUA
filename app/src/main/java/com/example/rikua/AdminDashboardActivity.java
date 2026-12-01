@@ -253,17 +253,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
     }
 
     private void tampilkanInformasiAkun() {
-        String nama = nullToEmpty(sessionManager.getNamaLengkap());
-        String email = nullToEmpty(sessionManager.getEmail());
-        String detail = getString(R.string.admin_akun_detail,
-                nama.isEmpty() ? getString(R.string.admin_nama_tidak_tersedia) : nama,
-                email.isEmpty() ? getString(R.string.admin_email_tidak_tersedia) : email);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.admin_akun_judul)
-                .setMessage(detail)
-                .setPositiveButton(R.string.admin_tutup,
-                        (dialog, which) -> dialog.dismiss())
-                .show();
+        startActivity(new Intent(this, AdminAccountActivity.class));
     }
 
     private void bukaPendaftaran() {
@@ -284,15 +274,49 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 .setMessage(R.string.admin_keluar_pesan)
                 .setNegativeButton(R.string.admin_keluar_batal,
                         (dialog, which) -> dialog.dismiss())
-                .setPositiveButton(R.string.admin_keluar_konfirmasi, (dialog, which) -> {
-                    sessionManager.clearSession();
-                    Intent intent = new Intent(this, AdminLoginActivity.class);
-                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                            | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    startActivity(intent);
-                    finish();
-                })
+                .setPositiveButton(R.string.admin_keluar_konfirmasi,
+                        (dialog, which) -> keluarDariSesiAdmin())
                 .show();
+    }
+
+    private void keluarDariSesiAdmin() {
+        binding.btnKeluar.setEnabled(false);
+        executor.execute(() -> {
+            try {
+                AdminAccountApi.logout(sessionManager.getToken());
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed() || binding == null) {
+                        return;
+                    }
+                    sessionManager.clearSession();
+                    kembaliKeLoginAdmin();
+                });
+            } catch (AdminAccountApi.ApiException e) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed() || binding == null) {
+                        return;
+                    }
+                    if (e.getStatusCode() == 401 || e.getStatusCode() == 403) {
+                        sessionManager.clearSession();
+                        kembaliKeLoginAdmin();
+                        return;
+                    }
+                    binding.btnKeluar.setEnabled(true);
+                    String message = nullToEmpty(e.getMessage());
+                    Toast.makeText(this,
+                            message.isEmpty()
+                                    ? getString(R.string.admin_account_logout_error) : message,
+                            Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
+
+    private void kembaliKeLoginAdmin() {
+        Intent intent = new Intent(this, AdminLoginActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 
     private void tampilkanKeadaanMuat() {

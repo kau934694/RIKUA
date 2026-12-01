@@ -8,7 +8,7 @@ public final class ApiConfig {
     }
 
     public static final String BASE_URL =
-            "http://192.168.1.16/RIKUA_auth_backend/";
+            "http://10.144.119.251/RIKUA_auth_backend/";
 
     public static final String GOOGLE_LOGIN =
             BASE_URL + "auth/google_login.php";
@@ -24,6 +24,14 @@ public final class ApiConfig {
 
     public static final String ADMIN_PENDAFTARAN =
             BASE_URL + "admin_pendaftaran.php";
+    public static final String ADMIN_PENDAFTARAN_DETAIL =
+            BASE_URL + "admin_pendaftaran_detail.php";
+    public static final String ADMIN_PENDAFTARAN_AKSI =
+            BASE_URL + "admin_pendaftaran_aksi.php";
+    public static final String ADMIN_PENDAFTARAN_FILE =
+            BASE_URL + "admin_pendaftaran_file.php";
+    public static final String ADMIN_PENDAFTARAN_PDF =
+            BASE_URL + "admin_pendaftaran_pdf.php";
 
     public static final String ADMIN_GET_SARANA =
             BASE_URL + "admin_get_sarana.php";
@@ -41,6 +49,17 @@ public final class ApiConfig {
             BASE_URL + "admin_update_blanko.php";
     public static final String ADMIN_DELETE_BLANKO =
             BASE_URL + "admin_delete_blanko.php";
+
+    public static final String ADMIN_GET_PROFILE =
+            BASE_URL + "admin_get_profile.php";
+    public static final String ADMIN_UPDATE_PROFILE =
+            BASE_URL + "admin_update_profile.php";
+    public static final String ADMIN_UPLOAD_PROFILE_PHOTO =
+            BASE_URL + "admin_upload_profile_photo.php";
+    public static final String ADMIN_CHANGE_PASSWORD =
+            BASE_URL + "admin_change_password.php";
+    public static final String ADMIN_LOGOUT =
+            BASE_URL + "auth/admin_logout.php";
 
     // Portal SIMKAH tempat petugas melakukan input resmi.
     public static final String URL_SIMKAH_PETUGAS =

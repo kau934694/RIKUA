@@ -48,7 +48,7 @@ public class FacilitiesActivity extends AppCompatActivity
 
     private static final int CURRENT_TAB_INDEX = 3; // Sarana = 3
 
-    private static final String API_URL = "http://192.168.1.16/rikua_api/get_sarana.php";
+    private static final String API_URL = "http://10.144.119.251/rikua_api/get_sarana.php";
 
     private String currentCategory = null; 
     private String currentVillage = null;  
@@ -182,7 +182,7 @@ public class FacilitiesActivity extends AppCompatActivity
                         
                         String imageUrl = "";
                         if (!namaFileGambar.isEmpty()) {
-                            imageUrl = "http://192.168.1.16/rikua_api/uploads/" + namaFileGambar;
+                            imageUrl = "http://10.144.119.251/rikua_api/uploads/" + namaFileGambar;
                         }
 
                         String namaSarana = obj.optString("nama_sarana", "-");
@@ -191,8 +191,12 @@ public class FacilitiesActivity extends AppCompatActivity
                         int jumlahJamaah = obj.optInt("jumlah_jamaah", 0);
                         String keterangan = obj.optString("keterangan", obj.optString("alamat", "-"));
 
-                        double latitude = obj.optDouble("latitude", 0.0);
-                        double longitude = obj.optDouble("longitude", 0.0);
+                        double latitude = obj.optDouble("latitude", Double.NaN);
+                        double longitude = obj.optDouble("longitude", Double.NaN);
+                        if (!GeoCoordinates.isValid(latitude, longitude)) {
+                            latitude = Double.NaN;
+                            longitude = Double.NaN;
+                        }
 
                         String detail1 = "Jumlah Jamaah: " + jumlahJamaah + " orang";
                         String detail2 = "Keterangan: " + keterangan;

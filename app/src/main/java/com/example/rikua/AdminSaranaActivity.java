@@ -58,7 +58,7 @@ import java.util.concurrent.Executors;
 public class AdminSaranaActivity extends AppCompatActivity {
     private static final int MAX_FOTO_BYTES = 5 * 1024 * 1024;
     private static final String URL_FOTO_SARANA =
-            "http://192.168.1.16/rikua_api/uploads/";
+            "http://10.144.119.251/rikua_api/uploads/";
 
     private com.example.rikua.databinding.ActivityAdminSaranaBinding binding;
     private SessionManager sessionManager;
@@ -74,6 +74,8 @@ public class AdminSaranaActivity extends AppCompatActivity {
     private ImageView fotoPreviewView;
     private TextView fotoStatusView;
     private MaterialButton fotoRemoveView;
+    private EditText koordinatSaranaAktif;
+    private MaterialButton tombolLokasiAktif;
 
     private final ActivityResultLauncher<String> pilihFotoLauncher =
             registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
@@ -120,6 +122,36 @@ public class AdminSaranaActivity extends AppCompatActivity {
                     Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
                 }
             });
+
+    private final ActivityResultLauncher<Intent> pilihLokasiLauncher =
+            registerForActivityResult(
+                    new ActivityResultContracts.StartActivityForResult(), result -> {
+                        if (result.getResultCode() != RESULT_OK) {
+                            return;
+                        }
+                        Intent data = result.getData();
+                        double latitude = data == null ? Double.NaN
+                                : data.getDoubleExtra(
+                                        PilihLokasiMapsActivity.EXTRA_LATITUDE, Double.NaN);
+                        double longitude = data == null ? Double.NaN
+                                : data.getDoubleExtra(
+                                        PilihLokasiMapsActivity.EXTRA_LONGITUDE, Double.NaN);
+                        if (!GeoCoordinates.isValid(latitude, longitude)) {
+                            Toast.makeText(this, R.string.maps_picker_confirm_error,
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        if (koordinatSaranaAktif == null) {
+                            Toast.makeText(this, R.string.admin_sarana_form_tidak_aktif,
+                                    Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        koordinatSaranaAktif.setText(String.format(
+                                Locale.US, "%.7f, %.7f", latitude, longitude));
+                        if (tombolLokasiAktif != null) {
+                            tombolLokasiAktif.setText(R.string.admin_sarana_ubah_lokasi);
+                        }
+                    });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -210,6 +242,10 @@ public class AdminSaranaActivity extends AppCompatActivity {
                 finish();
                 return true;
             }
+            if (item.getItemId() == R.id.menu_admin_akun) {
+                startActivity(new Intent(this, AdminAccountActivity.class));
+                return true;
+            }
             Toast.makeText(this, R.string.admin_segera_hadir, Toast.LENGTH_SHORT).show();
             binding.bottomNavAdmin.setSelectedItemId(R.id.menu_admin_sarana);
             return false;
@@ -289,10 +325,8 @@ public class AdminSaranaActivity extends AppCompatActivity {
             if (row == null) {
                 continue;
             }
-            Double latitude = row.isNull("latitude")
-                    ? null : row.optDouble("latitude");
-            Double longitude = row.isNull("longitude")
-                    ? null : row.optDouble("longitude");
+            Double latitude = koordinatValidAtauKosong(row, "latitude", true);
+            Double longitude = koordinatValidAtauKosong(row, "longitude", false);
             hasil.add(new AdminSaranaItem(
                     row.optInt("id_sarana"),
                     row.optString("jenis"),
@@ -412,6 +446,7 @@ public class AdminSaranaActivity extends AppCompatActivity {
         TextView tvFoto = form.findViewById(R.id.tv_status_foto);
         MaterialButton btnPilihFoto = form.findViewById(R.id.btn_pilih_foto);
         MaterialButton btnHapusFoto = form.findViewById(R.id.btn_hapus_foto);
+        MaterialButton btnPilihLokasi = form.findViewById(R.id.btn_pilih_lokasi_sarana);
         MaterialButton btnBatal = form.findViewById(R.id.btn_batal_form);
         MaterialButton btnSimpan = form.findViewById(R.id.btn_simpan_form);
         ProgressBar progressSimpan = form.findViewById(R.id.progress_simpan_form);
@@ -467,6 +502,11 @@ public class AdminSaranaActivity extends AppCompatActivity {
             pilihJenis(spJenis, item.getJenis());
             pilihDesa(spDesa, item.getIdDesa());
         }
+        btnPilihLokasi.setText(item != null
+                && item.getLatitude() != null && item.getLongitude() != null
+                && GeoCoordinates.isValid(item.getLatitude(), item.getLongitude())
+                ? R.string.admin_sarana_ubah_lokasi
+                : R.string.admin_sarana_pilih_lokasi);
 
         BottomSheetDialog dialog = new BottomSheetDialog(this);
         dialog.setContentView(form);
@@ -528,9 +568,34 @@ public class AdminSaranaActivity extends AppCompatActivity {
             }
         });
         dialog.setOnDismissListener(ignored -> {
+            if (koordinatSaranaAktif == etKoordinat) {
+                koordinatSaranaAktif = null;
+                tombolLokasiAktif = null;
+            }
             fotoPreviewView = null;
             fotoStatusView = null;
             fotoRemoveView = null;
+        });
+        koordinatSaranaAktif = etKoordinat;
+        tombolLokasiAktif = btnPilihLokasi;
+        btnPilihLokasi.setOnClickListener(v -> {
+            Intent intent = new Intent(this, PilihLokasiMapsActivity.class);
+            if (item != null && item.getLatitude() != null && item.getLongitude() != null
+                    && GeoCoordinates.isValid(item.getLatitude(), item.getLongitude())) {
+                intent.putExtra(PilihLokasiMapsActivity.EXTRA_INITIAL_LATITUDE,
+                        item.getLatitude());
+                intent.putExtra(PilihLokasiMapsActivity.EXTRA_INITIAL_LONGITUDE,
+                        item.getLongitude());
+            } else {
+                double[] cameraCenter = pusatKoordinatSarana();
+                if (cameraCenter != null) {
+                    intent.putExtra(PilihLokasiMapsActivity.EXTRA_CAMERA_LATITUDE,
+                            cameraCenter[0]);
+                    intent.putExtra(PilihLokasiMapsActivity.EXTRA_CAMERA_LONGITUDE,
+                            cameraCenter[1]);
+                }
+            }
+            pilihLokasiLauncher.launch(intent);
         });
         btnPilihFoto.setOnClickListener(v -> pilihFotoLauncher.launch("image/*"));
         btnHapusFoto.setOnClickListener(v -> {
@@ -971,15 +1036,45 @@ public class AdminSaranaActivity extends AppCompatActivity {
         try {
             double latitude = Double.parseDouble(bagian[0].trim());
             double longitude = Double.parseDouble(bagian[1].trim());
-            if (!Double.isFinite(latitude) || !Double.isFinite(longitude)
-                    || latitude < -90 || latitude > 90
-                    || longitude < -180 || longitude > 180) {
+            if (!GeoCoordinates.isValid(latitude, longitude)) {
                 throw new IllegalArgumentException("Coordinate out of range");
             }
             return new Object[]{latitude, longitude};
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("Invalid coordinate number", e);
         }
+    }
+
+    @Nullable
+    private Double koordinatValidAtauKosong(JSONObject row, String key, boolean latitude) {
+        if (row.isNull(key)) {
+            return null;
+        }
+        double value = row.optDouble(key, Double.NaN);
+        boolean valid = latitude
+                ? GeoCoordinates.isValidLatitude(value)
+                : GeoCoordinates.isValidLongitude(value);
+        return valid ? value : null;
+    }
+
+    @Nullable
+    private double[] pusatKoordinatSarana() {
+        double latitudeTotal = 0;
+        double longitudeTotal = 0;
+        int jumlah = 0;
+        for (AdminSaranaItem sarana : semuaSarana) {
+            Double latitude = sarana.getLatitude();
+            Double longitude = sarana.getLongitude();
+            if (latitude == null || longitude == null
+                    || !GeoCoordinates.isValid(latitude, longitude)) {
+                continue;
+            }
+            latitudeTotal += latitude;
+            longitudeTotal += longitude;
+            jumlah++;
+        }
+        return jumlah == 0 ? null
+                : new double[]{latitudeTotal / jumlah, longitudeTotal / jumlah};
     }
 
     private String bacaRespons(HttpURLConnection connection, boolean error) throws Exception {

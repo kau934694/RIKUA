@@ -2,7 +2,7 @@
 
 Dokumen ini merangkum progres pengerjaan aplikasi Android **RIKUA** (layanan KUA Kec. Randudongkal) selama sesi kerja bersama.
 
-Terakhir diperbarui: 25 November 2026, 10:43 WIB
+Terakhir diperbarui: 1 Desember 2026, 11:46 WIB
 
 ---
 
@@ -10,8 +10,8 @@ Terakhir diperbarui: 25 November 2026, 10:43 WIB
 
 - **Aplikasi**: RIKUA — layanan digital KUA Kecamatan Randudongkal.
 - **Tech stack**: Android native, Java + XML, Gradle (build via `build_with_jdk.bat`).
-- **Backend konten**: PHP (`rikua_api/` di repo ini) + database MySQL `rikua`, diakses via API lokal `http://192.168.1.16/rikua_api/...`.
-- **Backend autentikasi**: PHP terpisah di `RIKUA_auth_backend` (di luar repo ini), basis URL di `ApiConfig.java`: `http://192.168.1.16/RIKUA_auth_backend/` dengan endpoint `auth/google_login.php` dan `auth/admin_login.php`.
+- **Backend konten**: PHP (`rikua_api/` di repo ini) + database MySQL `rikua`, diakses via API lokal `http://10.144.119.251/rikua_api/...`.
+- **Backend autentikasi**: PHP terpisah di `RIKUA_auth_backend` (di luar repo ini), basis URL di `ApiConfig.java`: `http://10.144.119.251/RIKUA_auth_backend/` dengan endpoint `auth/google_login.php` dan `auth/admin_login.php`.
 - **Identitas desain**: Forest Green + Gold, font serif sebagai suara institusional, latar cream untuk area editorial.
 
 ## 2. Fitur / Halaman yang Sudah Dikerjakan
@@ -52,7 +52,7 @@ Terakhir diperbarui: 25 November 2026, 10:43 WIB
 - Facilities / Sarana Keagamaan + Facility Detail (layout, adapter, manifest).
 - Blanko N1–N6 (`BlankoActivity`), Cek Status via kode tiket (`CekStatusActivity`).
 - Backend PHP `rikua_api` + skema database ditambahkan.
-- Animasi transisi antar-activity; network security config (`192.168.1.16`, `192.168.1.15`).
+- Animasi transisi antar-activity; network security config (`10.144.119.251`, `192.168.1.15`).
 
 ### Redesign UI (workflow Antislop)
 Tiga layar utama dirotasi total secara visual sambil mempertahankan **semua ID XML yang di-bind Java**, listener, Intent, panggilan API, dan navigasi:
@@ -217,11 +217,11 @@ Komponen yang sudah ter-push:
 - [ ] Cocokkan fingerprint SHA-1 debug dan konfigurasi OAuth Android Client di Google Cloud Console; konfigurasi tersebut tidak tersedia lokal.
 - [ ] Sinkronkan jam Windows dan perangkat Android; toleransi JWT 30 detik saat ini menangani selisih kecil, tetapi layanan waktu Windows tidak berjalan saat audit.
 - [ ] Uji ulang login admin dan dashboard setelah perubahan backend Google; alur admin sebelumnya sudah berhasil HTTP 200, dan kode admin tidak diubah pada perbaikan Google ini.
-- [ ] Selesaikan aksi dashboard yang saat ini masih placeholder ("Layar pengelolaan segera hadir").
+- [ ] Verifikasi dashboard admin hasil redesign di perangkat: data, state jadwal, interaksi, dan navigasi belum diuji melalui klik.
 - [ ] Verifikasi device/emulator: rendering, font-scale clipping, dan alur logout nyata (dialog → sesi terhapus → Back mati).
-- [ ] API base URL masih IP LAN `192.168.1.16` (hardcoded di belasan file Java + `network_security_config.xml`) — data tidak bisa load di luar jaringan tersebut; pertimbangkan satu `ApiConfig` untuk semua endpoint.
+- [ ] API base URL masih IP LAN `10.144.119.251` (hardcoded di belasan file Java + `network_security_config.xml`) — data tidak bisa load di luar jaringan tersebut; pertimbangkan satu `ApiConfig` untuk semua endpoint.
 - [ ] `FacilityDetailActivity` memanggil `get_sarana_detail.php` yang **tidak ada** di folder `rikua_api/` (endpoint yatim).
-- [ ] Bug typo di `BlankoActivity.java` baris 51: `BASE_FILE_URL = "http:// 192.168.1.16/..."` ada spasi setelah `http://` → unduh/buka file blanko akan gagal.
+- [ ] Bug typo di `BlankoActivity.java` baris 51: `BASE_FILE_URL = "http:// 10.144.119.251/..."` ada spasi setelah `http://` → unduh/buka file blanko akan gagal.
 - [ ] Backend `RIKUA_auth_backend` (termasuk tabel user/admin, `google_login.php`, `admin_login.php`, dan perubahan autentikasi dashboard) berada di luar repo ini dan belum ikut ter-version.
 
 ## 9. Redesign Form Manajemen Sarana Admin (25 November 2026)
@@ -237,3 +237,71 @@ Komponen yang sudah ter-push:
 - Copy informasi pada form hanya menyebut penyimpanan dan tampilan data pada sistem RIKUA. Tidak ditemukan integrasi SIMBI/SIWAK pada endpoint CRUD yang diaudit.
 - Verifikasi: `:app:assembleDebug` sukses, `:app:testDebugUnitTest` sukses, dan `php -l` keempat endpoint sarana sukses. `:app:lintDebug` tetap gagal karena 13 error existing pada layar/tema lain (12 `GestureBackNavigation`, 1 `NewApi` di `themes.xml`); tidak ada lint error pada file form yang diubah. Lint melaporkan 546 warning total.
 - Belum diverifikasi melalui klik di emulator/perangkat: alur tambah/edit nyata, pemilihan dropdown dari server, upload/preview foto jaringan, request simpan ke database, konfirmasi batal, serta hasil tampil pada halaman Sarana publik. Pengujian ini memerlukan sesi admin uji dan akses database/API yang valid.
+
+## 10. Redesign Dashboard Admin (29 November 2026)
+
+- Design Read: dashboard operasional petugas KUA dengan ENERGY 2 / RHYTHM 2 / MOTION 1. Kartu jadwal akad menjadi fokus utama; komposisi mengikuti prioritas kerja, sementara Forest Green, aksen emas, dan krem mempertahankan identitas RIKUA.
+- Mengganti layout dashboard dengan app bar ringkas, sapaan sesuai waktu, identitas petugas dari sesi, ringkasan kerja, jadwal akad terdekat, antrean pemeriksaan, kuota tujuh hari, serta navigasi bawah lima tujuan yang sudah ada.
+- Angka ringkasan tetap berasal dari `admin_dashboard.php`. Label disesuaikan dengan arti API: pendaftaran baru dalam tujuh hari, dokumen menunggu pemeriksaan, akad bulan ini, dan jumlah petugas aktif, bukan konsultasi aktif.
+- Jadwal mendatang dimuat dari `admin_pendaftaran.php` dengan bearer token sesi. Maksimal tiga jadwal valid mulai hari ini ditampilkan berurutan berdasarkan tanggal; tombol detail membuka `AdminPendaftaranDetailActivity` dengan data pendaftaran yang diterima API.
+- Menu atas membuka tujuan admin yang tersedia; navigasi Akun menampilkan nama/email sesi dan tombol keluar tetap menggunakan konfirmasi logout. Ringkasan, jadwal, pemeriksaan berkas, dan SIMKAH diarahkan ke fungsi yang tersedia.
+- Jadwal memiliki keadaan memuat, kosong, gagal, dan coba lagi. Status server baru ditampilkan setelah dashboard berhasil dimuat; riwayat aktivitas dan aksi yang tidak didukung data/API tidak ditambahkan.
+- Verifikasi build: `build_with_jdk.bat :app:assembleDebug --rerun-tasks --no-configuration-cache` menghasilkan **BUILD SUCCESSFUL** (36 task). `git diff --check` bersih.
+- `:app:lintDebug` gagal karena 13 error yang sudah ada di file lain, yaitu 12 `GestureBackNavigation` pada layar lain dan satu `NewApi` pada `themes.xml`; laporan tidak mencatat error lint pada file dashboard baru.
+- Perangkat Android terdeteksi, tetapi APK tidak dipasang dan uji klik/render belum dilakukan karena izin pemasangan dari formulir tidak tercatat.
+
+## 11. Redesign Daftar Pendaftaran Nikah Admin
+
+- Design Read: daftar kerja petugas KUA dengan ENERGY 2 / RHYTHM 2 / MOTION 1. Header ringkas dan kartu tanggal mengikuti referensi, Forest Green menjaga identitas RIKUA, sedangkan ikon hanya menandai data tiket, jadwal, lokasi, dan aksi detail.
+- Merombak header, pencarian, kartu filter tanggal, chip status, ringkasan hasil, pengurutan, dan kartu pendaftaran untuk tampilan mobile. Pencarian tetap lokal pada data yang sudah dimuat; chip menampilkan jumlah sesuai pencarian dan rentang tanggal.
+- Menambahkan pengurutan tanggal pengajuan terbaru atau terlama. Pemilihan tanggal mulai/akhir, hapus rentang, tombol hapus pencarian, dan menu filter memiliki aksi nyata.
+- Menjaga autentikasi admin, request bearer token, pencarian, filter status/tanggal, keadaan loading/empty/error/retry, data kartu, intent detail, serta lima ID navigasi bawah. Semua tujuan navigasi yang tersedia kini diarahkan ke Dasbor, Sarana, Blanko, atau informasi Akun.
+- Audit `D:\laragon\www\RIKUA_auth_backend\admin_pendaftaran.php`: endpoint mengirim `total`, `statuses`, dan semua baris di `data`, tanpa pagination. Query dan model juga tidak menyediakan catatan verifikator, sehingga UI tidak menampilkan catatan atau tombol muat tambahan yang belum didukung.
+- Verifikasi: `:app:testDebugUnitTest :app:assembleDebug --rerun-tasks --no-configuration-cache` menghasilkan **BUILD SUCCESSFUL** (41 task); `git diff --check` bersih.
+- `:app:lintDebug` tetap gagal karena 13 error existing pada file lain, 12 `GestureBackNavigation` dan satu `NewApi` di `themes.xml`. Tidak ada error lint pada berkas Pendaftaran yang diubah; lint melaporkan 579 warning proyek, termasuk beberapa saran layout dan label pencarian pada halaman ini.
+- Belum dilakukan uji klik/render pada emulator atau perangkat. Request endpoint dengan sesi admin valid, tampilan data nyata, dan interaksi filter/detail tetap perlu diverifikasi langsung.
+
+## 12. Detail Pendaftaran Nikah Admin
+
+- Halaman detail admin kini memuat data pendaftaran dari backend: pasangan, jadwal akad, wali/saksi, dokumen aktif, kelengkapan dokumen wajib, dan riwayat pemeriksaan. Ditambahkan state memuat/error, retry, preview dokumen privat, serta aksi mulai pemeriksaan, verifikasi, minta perbaikan, sahkan, dan tolak.
+- Endpoint di `D:\laragon\www\RIKUA_auth_backend`: `admin_pendaftaran_detail.php`, `admin_pendaftaran_aksi.php`, dan `admin_pendaftaran_file.php`. Semuanya memerlukan sesi admin; preview dokumen menggunakan bearer token dan validasi file di server.
+- Aturan status mengikuti keputusan pengguna: hanya pendaftaran `dikirim` yang dapat dimulai pemeriksaannya; permintaan perbaikan dan penolakan memerlukan catatan; pengesahan memerlukan semua dokumen wajib terverifikasi. Pemeriksaan tidak mengubah status `dijadwalkan`. Identitas admin disimpan sebagai pelaku audit tanpa menebak relasi dengan profil petugas.
+- Migrasi aditif `database/03_riwayat_pendaftaran.sql` diterapkan pada database lokal. Tabel riwayat dan foreign key terverifikasi; jumlah baris riwayat tetap 0 dan jumlah pendaftaran tetap 67 setelah migrasi.
+- Unggah dokumen dan pengiriman pendaftaran baru mencatat aktivitas ke tabel riwayat. `D:\laragon\www\rikua_api\api_cek_status.php` kini membaca catatan koreksi/penolakan dari riwayat saat status masih `perlu_perbaikan` atau `ditolak`, memakai kolom petugas yang sesuai skema, dan menyediakan fallback catatan dokumen lama.
+- Verifikasi: `:app:testDebugUnitTest :app:assembleDebug --rerun-tasks --no-configuration-cache` **BUILD SUCCESSFUL** (41 task). `php -l` lulus untuk seluruh endpoint admin, helper autentikasi, endpoint unggah/tinjau, dan endpoint cek status.
+- Endpoint detail GET, file GET, dan aksi POST tanpa token masing-masing menolak dengan HTTP 401. Query catatan pemeriksaan berhasil dijalankan pada skema lokal. `git diff --check` bersih.
+- `:app:lintDebug` tetap gagal karena 13 error baseline pada berkas lain (12 `GestureBackNavigation`, 1 `NewApi` di `themes.xml`). Tidak ada temuan lint pada layar detail yang diubah; total proyek 584 warning setelah memperbaiki satu peringatan overdraw pada layout detail.
+- Belum diuji dengan sesi admin valid untuk GET detail, aksi perubahan, dan preview file; uji klik/render di perangkat juga belum dilakukan. Migrasi telah diterapkan hanya pada database lokal, sehingga perlu dijalankan pada lingkungan target sebelum fitur dipakai di sana.
+
+## 13. Unduh Semua Berkas Pendaftaran sebagai PDF
+
+- Pilihan persyaratan dihitung dari aturan Langkah 5 dan data tersimpan: `usia_di_bawah_21`, `usia_di_bawah_19`, `akad_luar_kecamatan`, status perkawinan calon, serta `mst_jenis_dokumen.wajib`. Aplikasi tidak menyimpan pilihan manual per jenis dokumen; baris `trx_dokumen_pendaftaran` hanya menandai unggahan. Tidak ada tabel atau kolom baru.
+- Aturan dipusatkan di `auth/registration_document_rules.php` dan dipakai oleh detail admin serta endpoint PDF. Endpoint `admin_pendaftaran_pdf.php` hanya membaca unggahan yang terkait dengan `id_pendaftaran` itu, memeriksa direktori privat dan MIME aktual, mengurutkan menurut urutan master, serta menolak request tanpa sesi admin.
+- Sampul PDF memuat identitas RIKUA, tiket, nama calon, tanggal daftar, dan semua persyaratan terpilih dengan status tersedia, belum diunggah, atau belum tersedia. File PDF diberi halaman pemisah; JPG, JPEG, dan PNG ditempatkan pada halaman tersendiri. Jika tidak ada file valid, endpoint mengembalikan pesan bahwa belum ada berkas yang dapat diunduh.
+- `AdminPendaftaranDetailActivity` menambahkan tombol unduh, indikator proses dan error, Bearer Token dari `SessionManager`, unduhan di executor, serta simpan ke `Download/RIKUA`. Android 10 ke atas memakai MediaStore; Android 9 ke bawah memakai izin penyimpanan dan FileProvider. Setelah tersimpan, petugas dapat membuka atau membagikan PDF.
+- Dependensi backend: `setasign/fpdi` 2.6.10 dan `tecnickcom/tcpdf` 6.11.4. Source backend berada di `D:\laragon\www\RIKUA_auth_backend`, di luar repository Android.
+- Tidak ada perubahan database. Database lokal yang diperiksa memiliki 50 path dokumen berakhiran JPG dan tidak memiliki PDF untuk uji integrasi nyata. Skenario A sampai D diuji memakai fixture sementara, tanpa mengubah data pendaftaran warga.
+- Verifikasi: PHP lint dan tes fixture A sampai D lulus; `composer audit` tidak menemukan advisori; request PDF tanpa token mendapat HTTP 401. `:app:testDebugUnitTest :app:assembleDebug --rerun-tasks --no-configuration-cache` menghasilkan **BUILD SUCCESSFUL** (41 task); `git diff --check` tidak menemukan kesalahan whitespace.
+- Belum ada uji klik/render pada perangkat dengan sesi admin dan tiket uji. FPDI open-source menolak PDF terenkripsi dan PDF dengan compressed cross-reference/object streams (struktur yang diperkenalkan pada PDF 1.5); endpoint mengembalikan HTTP 422 dan tidak menghasilkan gabungan parsial untuk berkas seperti itu. Dukungan jenis PDF tersebut memerlukan parser berlisensi atau runtime server tambahan.
+
+## 14. Pemilihan Lokasi Google Maps pada CRUD Manajemen Sarana
+
+- Form tambah/edit Sarana kini membuka `PilihLokasiMapsActivity`. Admin dapat mengetuk peta untuk memindahkan marker; latitude dan longitude baru diterapkan ke formulir setelah tombol konfirmasi ditekan. Membatalkan halaman peta tidak mengubah koordinat form. Mode edit mengirim koordinat tersimpan sebagai titik awal.
+- Tombol lokasi perangkat meminta izin saat digunakan. Penentuan titik dengan mengetuk peta tidak memerlukan izin GPS. Penanganan izin ditolak, layanan lokasi mati, lokasi tidak ditemukan, koneksi terputus, kegagalan pemuatan peta, dan API key yang belum disetel sudah ditambahkan. Places Autocomplete tidak ditambahkan karena API/dependensinya belum dikonfigurasi.
+- Google Maps SDK for Android `20.1.0` ditambahkan. Gradle membaca `MAPS_API_KEY` dari `local.properties` dan tidak menyimpan key di source. Key belum tersedia pada lingkungan lokal; peta baru dapat diuji setelah key Android yang dibatasi package name dan SHA-1 ditambahkan.
+- Halaman detail Sarana pengguna menampilkan marker dari koordinat API dan tombol untuk membuka titik yang sama di Google Maps. Koordinat kosong atau di luar rentang menampilkan informasi lokasi belum tersedia. `rikua_api/get_sarana.php` sudah mengembalikan latitude dan longitude, sehingga endpoint itu tidak perlu diubah.
+- Endpoint `admin_create_sarana.php` dan `admin_update_sarana.php` di `D:\laragon\www\RIKUA_auth_backend` menolak koordinat parsial dan nilai di luar rentang. Tidak ada perubahan skema database atau endpoint penyimpanan lokasi baru.
+- Verifikasi Android: `:app:testDebugUnitTest :app:assembleDebug --rerun-tasks --no-configuration-cache` menghasilkan **BUILD SUCCESSFUL**; 9 unit test lulus, termasuk pengujian validasi koordinat. `php -l` lulus untuk kedua endpoint sarana, dan `git diff --check` bersih.
+- `:app:lintDebug` belum lulus karena 13 error proyek yang sudah ada: 12 `GestureBackNavigation` pada Activity lain dan satu `NewApi` pada `themes.xml`. Tidak ada error lint pada berkas fitur Maps yang diubah. Lint melaporkan 595 warning di seluruh proyek.
+- Perangkat Android terdeteksi, tetapi uji klik/render dan alur tambah/edit belum dilakukan. Tanpa `MAPS_API_KEY`, Google Maps tidak dapat dimuat; uji perangkat perlu diulang setelah key disetel.
+
+## 15. Akun Admin
+
+- Halaman Akun Admin memuat profil dari API menggunakan Bearer Token sesi, mengubah nama, username, dan email, memilih foto melalui pemilih gambar Android, menampilkan pratinjau sebelum unggah, serta mengganti kata sandi.
+- API profil mengikuti autentikasi admin yang dipakai aplikasi, yaitu tabel `admins` dan `admin_sessions`. Migration aditif menambahkan `email`, `profile_photo`, serta indeks unik email pada `admins`. Migration sudah diterapkan pada database lokal `rikua`; tidak ada tabel baru.
+- Endpoint yang ditambahkan: `admin_get_profile.php`, `admin_update_profile.php`, `admin_upload_profile_photo.php`, `admin_change_password.php`, dan `auth/admin_logout.php`. Logout dari layar akun dan dashboard mencabut sesi di server sebelum menghapus sesi lokal.
+- Preferensi notifikasi disimpan lokal dan UI menyatakan bahwa aplikasi belum mengirimkan notifikasi otomatis. Informasi aplikasi mengambil nama dan versi dari konfigurasi build.
+- Arah visual: kartu hijau menempatkan identitas admin sebagai fokus; aksen emas menandai tindakan foto yang perlu dikonfirmasi; latar krem dan sans-serif sistem menjaga keterbacaan; daftar pengaturan seragam karena tiap fungsi memiliki prioritas yang sama. Tidak ada animasi dekoratif.
+- Verifikasi: `:app:testDebugUnitTest :app:assembleDebug` berhasil; PHP lint lulus untuk lima endpoint baru serta `auth/admin_login.php`; migration dan indeks unik email terverifikasi; GET profil tanpa token mendapat HTTP 401; `git diff --check` bersih.
+- `:app:lintDebug` tetap gagal karena 13 error proyek pada berkas lain dan melaporkan 596 warning. Tidak ada temuan lint pada berkas layar akun dan dialog yang ditambahkan.
+- Belum dilakukan uji klik pada perangkat. `adb devices -l` tidak menemukan perangkat atau emulator yang tersambung; pengujian alur profil, unggah foto, perubahan kata sandi, dan logout masih perlu dilakukan dengan sesi admin uji.

@@ -6,8 +6,10 @@ import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.widget.PopupMenu;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -30,6 +32,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -51,6 +54,7 @@ public class AdminPendaftaranActivity extends AppCompatActivity {
     private String tanggalMulai;
     private String tanggalAkhir;
     private int jumlahTotal;
+    private boolean urutanTerbaruDulu = true;
     private boolean sedangMemuat;
     private boolean dataDimuat;
 
@@ -95,7 +99,13 @@ public class AdminPendaftaranActivity extends AppCompatActivity {
         binding.rvPendaftaran.setLayoutManager(new LinearLayoutManager(this));
         binding.rvPendaftaran.setAdapter(adapter);
         binding.btnCobaLagi.setOnClickListener(v -> muatPendaftaran());
-        binding.btnKembali.setOnClickListener(v -> finish());
+        binding.btnKembali.setOnClickListener(this::bukaMenuAdmin);
+        binding.btnHapusCari.setOnClickListener(v -> binding.etCari.setText(""));
+        binding.btnUrutkan.setOnClickListener(this::bukaMenuUrutkan);
+        binding.btnFilter.setOnClickListener(this::bukaMenuFilter);
+        binding.btnAkun.setText(inisialNama(sessionManager.getNamaLengkap()));
+        binding.btnAkun.setOnClickListener(v -> tampilkanInformasiAkun());
+        perbaruiLabelUrutan();
     }
 
     private void siapkanPencarian() {
@@ -106,6 +116,8 @@ public class AdminPendaftaranActivity extends AppCompatActivity {
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
+                binding.btnHapusCari.setVisibility(
+                        s.length() == 0 ? View.GONE : View.VISIBLE);
                 terapkanFilter();
             }
 
@@ -118,30 +130,108 @@ public class AdminPendaftaranActivity extends AppCompatActivity {
     private void siapkanFilterTanggal() {
         binding.btnTanggalMulai.setOnClickListener(v -> pilihTanggal(true));
         binding.btnTanggalAkhir.setOnClickListener(v -> pilihTanggal(false));
-        binding.btnHapusTanggal.setOnClickListener(v -> {
-            tanggalMulai = null;
-            tanggalAkhir = null;
-            perbaruiLabelTanggal();
-            terapkanFilter();
-        });
+        binding.btnHapusTanggal.setOnClickListener(v -> hapusFilterTanggal());
         perbaruiLabelTanggal();
     }
 
     private void siapkanNavigasi() {
         binding.bottomNavAdmin.setSelectedItemId(R.id.menu_admin_pendaftaran);
         binding.bottomNavAdmin.setOnItemSelectedListener(item -> {
-            if (item.getItemId() == R.id.menu_admin_pendaftaran) {
+            int id = item.getItemId();
+            if (id == R.id.menu_admin_pendaftaran) {
                 return true;
             }
-            if (item.getItemId() == R.id.menu_admin_dasbor) {
+            if (id == R.id.menu_admin_dasbor) {
                 finish();
                 return true;
             }
-            Toast.makeText(this, R.string.admin_segera_hadir,
-                    Toast.LENGTH_SHORT).show();
+            if (id == R.id.menu_admin_sarana) {
+                startActivity(new Intent(this, AdminSaranaActivity.class));
+                finish();
+                return true;
+            }
+            if (id == R.id.menu_admin_blanko) {
+                startActivity(new Intent(this, AdminBlankoActivity.class));
+                finish();
+                return true;
+            }
+            if (id == R.id.menu_admin_akun) {
+                tampilkanInformasiAkun();
+            }
             binding.bottomNavAdmin.setSelectedItemId(R.id.menu_admin_pendaftaran);
-            return false;
+            return true;
         });
+    }
+
+    private void bukaMenuAdmin(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add(0, R.id.menu_admin_dasbor, 0,
+                R.string.admin_nav_dasbor);
+        menu.getMenu().add(0, R.id.menu_admin_sarana, 1,
+                R.string.admin_nav_sarana);
+        menu.getMenu().add(0, R.id.menu_admin_blanko, 2,
+                R.string.admin_nav_blanko);
+        menu.getMenu().add(0, R.id.menu_admin_akun, 3,
+                R.string.admin_nav_akun);
+        menu.setOnMenuItemClickListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.menu_admin_dasbor) {
+                finish();
+            } else if (id == R.id.menu_admin_sarana) {
+                startActivity(new Intent(this, AdminSaranaActivity.class));
+                finish();
+            } else if (id == R.id.menu_admin_blanko) {
+                startActivity(new Intent(this, AdminBlankoActivity.class));
+                finish();
+            } else if (id == R.id.menu_admin_akun) {
+                tampilkanInformasiAkun();
+            } else {
+                return false;
+            }
+            return true;
+        });
+        menu.show();
+    }
+
+    private void bukaMenuFilter(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add(0, 1, 0, R.string.admin_pendaftaran_pilih_tanggal_mulai);
+        menu.getMenu().add(0, 2, 1, R.string.admin_pendaftaran_pilih_tanggal_akhir);
+        if (tanggalMulai != null || tanggalAkhir != null) {
+            menu.getMenu().add(0, 3, 2, R.string.admin_pendaftaran_hapus_tanggal);
+        }
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == 1) {
+                pilihTanggal(true);
+            } else if (item.getItemId() == 2) {
+                pilihTanggal(false);
+            } else if (item.getItemId() == 3) {
+                hapusFilterTanggal();
+            } else {
+                return false;
+            }
+            return true;
+        });
+        menu.show();
+    }
+
+    private void bukaMenuUrutkan(View anchor) {
+        PopupMenu menu = new PopupMenu(this, anchor);
+        menu.getMenu().add(0, 1, 0, R.string.admin_pendaftaran_urut_terbaru);
+        menu.getMenu().add(0, 2, 1, R.string.admin_pendaftaran_urut_terlama);
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == 1) {
+                urutanTerbaruDulu = true;
+            } else if (item.getItemId() == 2) {
+                urutanTerbaruDulu = false;
+            } else {
+                return false;
+            }
+            perbaruiLabelUrutan();
+            terapkanFilter();
+            return true;
+        });
+        menu.show();
     }
 
     private void pilihTanggal(boolean pilihMulai) {
@@ -206,6 +296,35 @@ public class AdminPendaftaranActivity extends AppCompatActivity {
                 : formatLabelTanggal(tanggalAkhir));
         binding.btnHapusTanggal.setVisibility(
                 tanggalMulai == null && tanggalAkhir == null ? View.GONE : View.VISIBLE);
+        if (tanggalMulai != null && tanggalAkhir != null) {
+            binding.tvRingkasanTanggal.setText(getString(
+                    R.string.admin_pendaftaran_rentang_tanggal,
+                    formatLabelTanggal(tanggalMulai),
+                    formatLabelTanggal(tanggalAkhir)));
+        } else if (tanggalMulai != null) {
+            binding.tvRingkasanTanggal.setText(getString(
+                    R.string.admin_pendaftaran_mulai_tanggal,
+                    formatLabelTanggal(tanggalMulai)));
+        } else if (tanggalAkhir != null) {
+            binding.tvRingkasanTanggal.setText(getString(
+                    R.string.admin_pendaftaran_akhir_tanggal,
+                    formatLabelTanggal(tanggalAkhir)));
+        } else {
+            binding.tvRingkasanTanggal.setText(R.string.admin_pendaftaran_semua_tanggal);
+        }
+    }
+
+    private void hapusFilterTanggal() {
+        tanggalMulai = null;
+        tanggalAkhir = null;
+        perbaruiLabelTanggal();
+        terapkanFilter();
+    }
+
+    private void perbaruiLabelUrutan() {
+        binding.btnUrutkan.setText(urutanTerbaruDulu
+                ? R.string.admin_pendaftaran_terbaru
+                : R.string.admin_pendaftaran_terlama);
     }
 
     private String formatLabelTanggal(String tanggal) {
@@ -428,12 +547,20 @@ public class AdminPendaftaranActivity extends AppCompatActivity {
         String query = binding.etCari.getText() == null
                 ? "" : binding.etCari.getText().toString();
         List<AdminPendaftaranItem> hasil = new ArrayList<>();
+        perbaruiJumlahChip(query);
         for (AdminPendaftaranItem item : semuaPendaftaran) {
             if (item.matchesFilters(query, statusTerpilih, tanggalMulai, tanggalAkhir)) {
                 hasil.add(item);
             }
         }
 
+        Comparator<AdminPendaftaranItem> urutan =
+                Comparator.comparing(AdminPendaftaranItem::getTanggalDaftar)
+                        .thenComparingLong(AdminPendaftaranItem::getIdPendaftaran);
+        if (urutanTerbaruDulu) {
+            urutan = urutan.reversed();
+        }
+        hasil.sort(urutan);
         adapter.submitList(hasil);
         binding.tvJumlahHasil.setText(getString(
                 R.string.admin_pendaftaran_jumlah_hasil,
@@ -450,6 +577,30 @@ public class AdminPendaftaranActivity extends AppCompatActivity {
         }
         binding.layoutLoading.setVisibility(View.GONE);
         binding.layoutError.setVisibility(View.GONE);
+    }
+
+    private void perbaruiJumlahChip(String query) {
+        ChipGroup group = binding.chipStatusGroup;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (!(child instanceof Chip)) {
+                continue;
+            }
+            Chip chip = (Chip) child;
+            Object tag = chip.getTag();
+            String status = tag instanceof String ? (String) tag : null;
+            int jumlah = 0;
+            for (AdminPendaftaranItem item : semuaPendaftaran) {
+                if (item.matchesFilters(query, status, tanggalMulai, tanggalAkhir)) {
+                    jumlah++;
+                }
+            }
+            String label = status == null
+                    ? getString(R.string.admin_pendaftaran_semua)
+                    : labelStatus(status);
+            chip.setText(getString(R.string.admin_pendaftaran_status_dengan_jumlah,
+                    label, jumlah));
+        }
     }
 
     private void tampilkanLoading() {
@@ -477,6 +628,28 @@ public class AdminPendaftaranActivity extends AppCompatActivity {
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
+    }
+
+    private void tampilkanInformasiAkun() {
+        startActivity(new Intent(this, AdminAccountActivity.class));
+    }
+
+    private String inisialNama(String nama) {
+        if (nama == null || nama.trim().isEmpty()) {
+            return "?";
+        }
+        String[] bagian = nama.trim().split("\\s+");
+        StringBuilder inisial = new StringBuilder();
+        for (int i = 0; i < bagian.length && inisial.length() < 2; i++) {
+            if (!bagian[i].isEmpty()) {
+                inisial.append(bagian[i].charAt(0));
+            }
+        }
+        return inisial.toString().toUpperCase(localeId);
+    }
+
+    private String nullToEmpty(String value) {
+        return value == null ? "" : value.trim();
     }
 
     private void bukaDetail(AdminPendaftaranItem item) {

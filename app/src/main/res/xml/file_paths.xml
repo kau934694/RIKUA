@@ -7,4 +7,10 @@
     <cache-path
         name="kamera_dokumen"
         path="photos/" />
+    <cache-path
+        name="admin_review_documents"
+        path="admin-review-documents/" />
+    <external-path
+        name="download_pdfs"
+        path="Download/RIKUA/" />
 </paths>
