@@ -13,8 +13,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.util.Log;
 import android.view.View;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -22,21 +22,21 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.google.android.gms.maps.CameraUpdateFactory;
-import com.google.android.gms.maps.GoogleMap;
-import com.google.android.gms.maps.MapView;
-import com.google.android.gms.maps.OnMapReadyCallback;
-import com.google.android.gms.maps.model.LatLng;
-import com.google.android.gms.maps.model.Marker;
-import com.google.android.gms.maps.model.MarkerOptions;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
+
+import org.maplibre.android.annotations.Marker;
+import org.maplibre.android.annotations.MarkerOptions;
+import org.maplibre.android.camera.CameraUpdateFactory;
+import org.maplibre.android.geometry.LatLng;
+import org.maplibre.android.maps.MapLibreMap;
+import org.maplibre.android.maps.MapView;
 
 import java.util.Locale;
 import java.util.Map;
 
 public class PilihLokasiMapsActivity extends AppCompatActivity
-        implements OnMapReadyCallback {
+        implements MapLibreMap.OnMapClickListener {
 
     public static final String EXTRA_LATITUDE = "sarana_latitude";
     public static final String EXTRA_LONGITUDE = "sarana_longitude";
@@ -49,25 +49,34 @@ public class PilihLokasiMapsActivity extends AppCompatActivity
     private static final String STATE_SELECTED_LONGITUDE = "selected_longitude";
     private static final long MAP_LOAD_TIMEOUT_MS = 15000L;
     private static final long LOCATION_TIMEOUT_MS = 20000L;
+    private static final double KUA_LATITUDE = -7.0986391;
+    private static final double KUA_LONGITUDE = 109.316585;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private MapView mapView;
-    private GoogleMap googleMap;
+    private MapLibreMap mapLibreMap;
     private Marker selectedMarker;
     private LatLng selectedLocation;
     private TextView tvMapStatus;
-    private TextView tvCoordinates;
+    private TextView tvLatitude;
+    private TextView tvLongitude;
     private TextView tvLocationMessage;
+    private View mapStatusPanel;
+    private ProgressBar progressMap;
+    private MaterialButton btnRetryMap;
     private MaterialButton btnConfirmLocation;
     private LocationManager locationManager;
     private LocationListener activeLocationListener;
     private boolean mapViewInitialized;
     private boolean mapReady;
     private boolean mapLoaded;
+    private final MapView.OnDidFailLoadingMapListener mapFailureListener =
+            this::onMapFailure;
 
     private final Runnable mapLoadTimeout = () -> {
-        mapView.setVisibility(View.GONE);
-        tampilkanStatusPeta(R.string.maps_picker_load_failed);
+        if (!mapLoaded) {
+            tampilkanStatusPeta(R.string.maps_picker_load_failed, true);
+        }
     };
     private final Runnable locationTimeout = () -> {
         stopLocationUpdates();
@@ -82,13 +91,18 @@ public class PilihLokasiMapsActivity extends AppCompatActivity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        MapLibreConfig.initialize(this);
         setResult(RESULT_CANCELED);
         setContentView(R.layout.activity_pilih_lokasi_maps);
 
         mapView = findViewById(R.id.map_view);
+        mapStatusPanel = findViewById(R.id.map_status_panel);
         tvMapStatus = findViewById(R.id.tv_map_status);
-        tvCoordinates = findViewById(R.id.tv_selected_coordinates);
+        tvLatitude = findViewById(R.id.tv_latitude);
+        tvLongitude = findViewById(R.id.tv_longitude);
         tvLocationMessage = findViewById(R.id.tv_location_message);
+        progressMap = findViewById(R.id.progress_map);
+        btnRetryMap = findViewById(R.id.btn_retry_map);
         btnConfirmLocation = findViewById(R.id.btn_confirm_location);
         locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
 
@@ -96,32 +110,20 @@ public class PilihLokasiMapsActivity extends AppCompatActivity
         toolbar.setNavigationOnClickListener(v -> finish());
         findViewById(R.id.btn_use_my_location).setOnClickListener(v -> ambilLokasiPerangkat());
         btnConfirmLocation.setOnClickListener(v -> konfirmasiLokasi());
+        btnRetryMap.setOnClickListener(v -> muatUlangPeta());
 
         pulihkanLokasiTerpilih(savedInstanceState);
         tampilkanKoordinatTerpilih();
 
-        if (!BuildConfig.MAPS_API_KEY_CONFIGURED) {
-            mapView.setVisibility(View.GONE);
-            tampilkanStatusPeta(R.string.maps_picker_key_missing);
-            perbaruiStatusKonfirmasi();
-            return;
-        }
-
-        if (!adaKoneksiInternet()) {
-            tampilkanStatusPeta(R.string.maps_picker_no_connection);
-        } else {
-            tampilkanStatusPeta(R.string.maps_picker_map_loading);
-        }
-
         try {
+            mapView.addOnDidFailLoadingMapListener(mapFailureListener);
             mapView.onCreate(savedInstanceState);
             mapViewInitialized = true;
-            mapView.getMapAsync(this);
+            tampilkanStatusMemuatPeta();
+            mapView.getMapAsync(this::onMapReady);
             mainHandler.postDelayed(mapLoadTimeout, MAP_LOAD_TIMEOUT_MS);
         } catch (RuntimeException e) {
-            Log.e("PilihLokasiMaps", "MapView gagal diinisialisasi.", e);
-            mapView.setVisibility(View.GONE);
-            tampilkanStatusPeta(R.string.maps_picker_load_failed);
+            tampilkanStatusPeta(R.string.maps_picker_load_failed, true);
         }
     }
 
@@ -160,15 +162,13 @@ public class PilihLokasiMapsActivity extends AppCompatActivity
             return;
         }
 
-        String provider = fineGranted
-                ? LocationManager.GPS_PROVIDER : LocationManager.NETWORK_PROVIDER;
         try {
-            if (locationManager == null || !locationManager.isProviderEnabled(provider)) {
+            String provider = pilihProviderLokasi(fineGranted);
+            if (provider == null) {
                 tvLocationMessage.setText(R.string.maps_picker_location_services_disabled);
                 tawarkanPengaturanLokasi();
                 return;
             }
-
             stopLocationUpdates();
             tvLocationMessage.setText(R.string.maps_picker_location_not_found);
             activeLocationListener = new LocationListener() {
@@ -243,6 +243,19 @@ public class PilihLokasiMapsActivity extends AppCompatActivity
                 == PackageManager.PERMISSION_GRANTED;
     }
 
+    private String pilihProviderLokasi(boolean fineGranted) {
+        if (locationManager == null) {
+            return null;
+        }
+        if (fineGranted && locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            return LocationManager.GPS_PROVIDER;
+        }
+        if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+            return LocationManager.NETWORK_PROVIDER;
+        }
+        return null;
+    }
+
     private boolean adaKoneksiInternet() {
         ConnectivityManager manager =
                 (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
@@ -255,97 +268,170 @@ public class PilihLokasiMapsActivity extends AppCompatActivity
     }
 
     @Override
-    public void onMapReady(GoogleMap map) {
-        googleMap = map;
-        mapReady = true;
-        map.getUiSettings().setZoomControlsEnabled(true);
-        map.getUiSettings().setCompassEnabled(true);
-        map.setOnMapClickListener(point -> pilihTitik(point, true));
+    public boolean onMapClick(@androidx.annotation.NonNull LatLng point) {
+        pilihTitik(point, true);
+        return true;
+    }
 
+    private void onMapReady(MapLibreMap map) {
+        mapLibreMap = map;
+        mapReady = true;
+        map.getUiSettings().setCompassEnabled(true);
+        map.addOnMapClickListener(this);
+        muatStylePeta();
+    }
+
+    private void muatStylePeta() {
+        mapLoaded = false;
+        mainHandler.removeCallbacks(mapLoadTimeout);
+        perbaruiStatusKonfirmasi();
+        if (!adaKoneksiInternet()) {
+            tampilkanStatusPeta(R.string.maps_picker_no_connection, true);
+        } else {
+            tampilkanStatusMemuatPeta();
+        }
+
+        if (mapLibreMap == null) {
+            mapView.getMapAsync(this::onMapReady);
+        } else {
+            bersihkanPenanda();
+            mapLibreMap.setStyle(MapLibreConfig.STYLE_URL, style -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    petaBerhasilDimuat();
+                }
+            });
+        }
+        mainHandler.postDelayed(mapLoadTimeout, MAP_LOAD_TIMEOUT_MS);
+    }
+
+    private void muatUlangPeta() {
+        try {
+            if (!mapViewInitialized) {
+                mapView.onCreate(null);
+                mapViewInitialized = true;
+            }
+            muatStylePeta();
+        } catch (RuntimeException e) {
+            tampilkanStatusPeta(R.string.maps_picker_load_failed, true);
+        }
+    }
+
+    private void petaBerhasilDimuat() {
+        mapLoaded = true;
+        mainHandler.removeCallbacks(mapLoadTimeout);
         if (selectedLocation != null) {
             pilihTitik(selectedLocation, false);
         } else {
-            double latitude = getIntent().getDoubleExtra(
-                    EXTRA_CAMERA_LATITUDE, Double.NaN);
-            double longitude = getIntent().getDoubleExtra(
-                    EXTRA_CAMERA_LONGITUDE, Double.NaN);
-            if (GeoCoordinates.isValid(latitude, longitude)) {
-                map.moveCamera(CameraUpdateFactory.newLatLngZoom(
-                        new LatLng(latitude, longitude), 12f));
-            }
+            mapLibreMap.moveCamera(CameraUpdateFactory.newLatLngZoom(
+                    pusatKameraAwal(), 12f));
         }
-
-        map.setOnMapLoadedCallback(() -> {
-            mapLoaded = true;
-            mainHandler.removeCallbacks(mapLoadTimeout);
-            mapView.setVisibility(View.VISIBLE);
-            tvMapStatus.setVisibility(View.GONE);
-            perbaruiStatusKonfirmasi();
-        });
+        mapStatusPanel.setVisibility(View.GONE);
         perbaruiStatusKonfirmasi();
     }
 
+    private LatLng pusatKameraAwal() {
+        double latitude = getIntent().getDoubleExtra(
+                EXTRA_CAMERA_LATITUDE, KUA_LATITUDE);
+        double longitude = getIntent().getDoubleExtra(
+                EXTRA_CAMERA_LONGITUDE, KUA_LONGITUDE);
+        if (!GeoCoordinates.isValid(latitude, longitude)) {
+            return new LatLng(KUA_LATITUDE, KUA_LONGITUDE);
+        }
+        return new LatLng(latitude, longitude);
+    }
+
+    private void onMapFailure(String errorMessage) {
+        tampilkanStatusPeta(R.string.maps_picker_load_failed, true);
+    }
+
     private void pilihTitik(LatLng point, boolean animate) {
-        if (!GeoCoordinates.isValid(point.latitude, point.longitude)) {
+        double latitude = point.getLatitude();
+        double longitude = point.getLongitude();
+        if (!GeoCoordinates.isValid(latitude, longitude)) {
             tvLocationMessage.setText(R.string.maps_picker_confirm_error);
             return;
         }
         selectedLocation = point;
-        if (googleMap != null) {
+        if (mapLibreMap != null && mapLoaded) {
             if (selectedMarker == null) {
-                selectedMarker = googleMap.addMarker(new MarkerOptions()
+                selectedMarker = mapLibreMap.addMarker(new MarkerOptions()
                         .position(point)
                         .title(getString(R.string.maps_picker_marker_title)));
             } else {
                 selectedMarker.setPosition(point);
             }
             if (animate) {
-                googleMap.animateCamera(
+                mapLibreMap.animateCamera(
                         CameraUpdateFactory.newLatLngZoom(point, 16f));
             } else {
-                googleMap.moveCamera(
+                mapLibreMap.moveCamera(
                         CameraUpdateFactory.newLatLngZoom(point, 16f));
             }
         }
-        tvCoordinates.setText(formatCoordinates(point));
+        tampilkanKoordinat(point);
         tvLocationMessage.setText(R.string.maps_picker_tap_hint);
         perbaruiStatusKonfirmasi();
     }
 
     private void tampilkanKoordinatTerpilih() {
         if (selectedLocation == null) {
-            tvCoordinates.setText(R.string.maps_picker_coordinates_unselected);
+            tvLatitude.setText(R.string.maps_picker_coordinate_unselected);
+            tvLongitude.setText(R.string.maps_picker_coordinate_unselected);
             tvLocationMessage.setText(R.string.maps_picker_coordinates_empty);
             return;
         }
-        tvCoordinates.setText(formatCoordinates(selectedLocation));
+        tampilkanKoordinat(selectedLocation);
         tvLocationMessage.setText(R.string.maps_picker_tap_hint);
     }
 
-    private String formatCoordinates(LatLng point) {
-        return String.format(Locale.US, getString(R.string.maps_picker_coordinates),
-                point.latitude, point.longitude);
+    private void tampilkanKoordinat(LatLng point) {
+        tvLatitude.setText(String.format(
+                Locale.US, getString(R.string.maps_picker_coordinate_value),
+                point.getLatitude()));
+        tvLongitude.setText(String.format(
+                Locale.US, getString(R.string.maps_picker_coordinate_value),
+                point.getLongitude()));
     }
 
-    private void tampilkanStatusPeta(int messageRes) {
+    private void tampilkanStatusMemuatPeta() {
+        progressMap.setVisibility(View.VISIBLE);
+        btnRetryMap.setVisibility(View.GONE);
+        tvMapStatus.setText(R.string.maps_picker_map_loading);
+        mapStatusPanel.setVisibility(View.VISIBLE);
+    }
+
+    private void tampilkanStatusPeta(int messageRes, boolean retryable) {
+        mainHandler.removeCallbacks(mapLoadTimeout);
+        mapLoaded = false;
+        progressMap.setVisibility(View.GONE);
+        btnRetryMap.setVisibility(retryable ? View.VISIBLE : View.GONE);
         tvMapStatus.setText(messageRes);
-        tvMapStatus.setVisibility(View.VISIBLE);
+        mapStatusPanel.setVisibility(View.VISIBLE);
+        perbaruiStatusKonfirmasi();
+    }
+
+    private void bersihkanPenanda() {
+        if (selectedMarker != null && mapLibreMap != null) {
+            mapLibreMap.removeMarker(selectedMarker);
+            selectedMarker = null;
+        }
     }
 
     private void perbaruiStatusKonfirmasi() {
-        btnConfirmLocation.setEnabled(mapReady && mapLoaded && selectedLocation != null);
+        btnConfirmLocation.setEnabled(
+                mapReady && mapLoaded && selectedLocation != null);
     }
 
     private void konfirmasiLokasi() {
         if (selectedLocation == null
                 || !GeoCoordinates.isValid(
-                        selectedLocation.latitude, selectedLocation.longitude)) {
+                        selectedLocation.getLatitude(), selectedLocation.getLongitude())) {
             tvLocationMessage.setText(R.string.maps_picker_confirm_error);
             return;
         }
         Intent result = new Intent();
-        result.putExtra(EXTRA_LATITUDE, selectedLocation.latitude);
-        result.putExtra(EXTRA_LONGITUDE, selectedLocation.longitude);
+        result.putExtra(EXTRA_LATITUDE, selectedLocation.getLatitude());
+        result.putExtra(EXTRA_LONGITUDE, selectedLocation.getLongitude());
         setResult(RESULT_OK, result);
         finish();
     }
@@ -385,8 +471,8 @@ public class PilihLokasiMapsActivity extends AppCompatActivity
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         if (selectedLocation != null) {
-            outState.putDouble(STATE_SELECTED_LATITUDE, selectedLocation.latitude);
-            outState.putDouble(STATE_SELECTED_LONGITUDE, selectedLocation.longitude);
+            outState.putDouble(STATE_SELECTED_LATITUDE, selectedLocation.getLatitude());
+            outState.putDouble(STATE_SELECTED_LONGITUDE, selectedLocation.getLongitude());
         }
         if (mapViewInitialized) {
             mapView.onSaveInstanceState(outState);
@@ -399,6 +485,7 @@ public class PilihLokasiMapsActivity extends AppCompatActivity
         stopLocationUpdates();
         mainHandler.removeCallbacks(mapLoadTimeout);
         if (mapViewInitialized) {
+            mapView.removeOnDidFailLoadingMapListener(mapFailureListener);
             mapView.onDestroy();
         }
         super.onDestroy();

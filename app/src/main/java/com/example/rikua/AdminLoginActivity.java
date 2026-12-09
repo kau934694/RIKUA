@@ -1,4 +1,3 @@
-
 package com.example.rikua;
 
 import android.content.Intent;

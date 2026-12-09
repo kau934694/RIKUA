@@ -282,8 +282,8 @@
 
     <string name="facility_detail_maps_unavailable">Google Maps tidak tersedia di perangkat ini</string>
     <string name="facility_detail_maps_loading">Memuat peta lokasi sarana...</string>
-    <string name="facility_detail_maps_failed">Peta gagal dimuat. Periksa koneksi dan konfigurasi Google Maps.</string>
-    <string name="facility_detail_maps_key_missing">Peta belum dikonfigurasi. Tombol Google Maps tetap dapat membuka titik koordinat.</string>
+    <string name="facility_detail_maps_failed">Peta lokasi sarana gagal dimuat. Periksa koneksi internet.</string>
+    <string name="facility_detail_maps_attribution">© OpenStreetMap contributors</string>
     <string name="facility_detail_location_unavailable">Lokasi belum tersedia</string>
     <string name="facility_detail_whatsapp_unavailable">WhatsApp tidak tersedia di perangkat ini</string>
     <string name="facility_detail_footer_note">Data bersumber dari pendataan resmi KUA Kec. Randudongkal.</string>
@@ -1487,8 +1487,8 @@
     <string name="admin_sarana_gps_invalid">Masukkan lintang dan bujur valid, dipisahkan koma.</string>
     <string name="admin_sarana_form_tidak_aktif">Form sarana sudah ditutup. Buka kembali untuk memilih lokasi.</string>
     <string name="admin_sarana_lokasi_label">Lokasi Sarana</string>
-    <string name="admin_sarana_pilih_lokasi">Pilih Lokasi di Google Maps</string>
-    <string name="admin_sarana_ubah_lokasi">Ubah Lokasi di Google Maps</string>
+    <string name="admin_sarana_pilih_lokasi">Pilih Lokasi di Peta</string>
+    <string name="admin_sarana_ubah_lokasi">Ubah Lokasi di Peta</string>
     <string name="admin_sarana_lokasi_petunjuk">Ketuk peta untuk menentukan titik. Koordinat tetap bisa disunting manual.</string>
     <string name="admin_sarana_perubahan_judul">Perubahan belum disimpan</string>
     <string name="admin_sarana_perubahan_pesan">Data yang diubah akan hilang jika formulir ditutup.</string>
@@ -1550,12 +1550,16 @@
     <string name="admin_sarana_tutup_form">Tutup formulir</string>
     <string name="maps_picker_title">Pilih Lokasi Sarana</string>
     <string name="maps_picker_instruction">Ketuk titik sarana pada peta, lalu konfirmasi.</string>
-    <string name="maps_picker_map_loading">Memuat Google Maps...</string>
+    <string name="maps_picker_map_loading">Memuat peta lokasi...</string>
     <string name="maps_picker_no_connection">Koneksi internet tidak tersedia. Periksa jaringan untuk memuat peta.</string>
-    <string name="maps_picker_load_failed">Google Maps gagal dimuat. Periksa API key dan koneksi internet.</string>
-    <string name="maps_picker_key_missing">API key Google Maps belum dikonfigurasi. Tambahkan MAPS_API_KEY di local.properties.</string>
+    <string name="maps_picker_load_failed">Peta gagal dimuat. Periksa koneksi internet, lalu coba lagi.</string>
+    <string name="maps_picker_retry">Coba lagi</string>
+    <string name="maps_picker_attribution">© OpenStreetMap contributors · Peta oleh OpenFreeMap</string>
     <string name="maps_picker_coordinates_empty">Belum ada titik dipilih. Ketuk peta atau gunakan lokasi perangkat.</string>
-    <string name="maps_picker_coordinates">%1$.7f, %2$.7f</string>
+    <string name="maps_picker_latitude_label">Lintang</string>
+    <string name="maps_picker_longitude_label">Bujur</string>
+    <string name="maps_picker_coordinate_unselected">Belum dipilih</string>
+    <string name="maps_picker_coordinate_value">%1$.7f</string>
     <string name="maps_picker_use_location">Lokasi saya</string>
     <string name="maps_picker_confirm">Gunakan Lokasi Ini</string>
     <string name="maps_picker_permission_denied">Izin lokasi tidak diberikan. Titik tetap bisa dipilih dengan mengetuk peta.</string>

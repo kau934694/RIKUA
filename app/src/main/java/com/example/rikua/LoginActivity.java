@@ -4,6 +4,7 @@ package com.example.rikua;
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Toast;
+import android.util.Log;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
@@ -28,12 +29,17 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.Proxy;
+import java.net.ProxySelector;
 import java.net.URL;
-import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.nio.charset.StandardCharsets;
 
 public class LoginActivity extends AppCompatActivity {
+
+    private static final String TAG = "RIKUA_AUTH";
 
     private ActivityLoginBinding binding;
     private CredentialManager credentialManager;
@@ -93,10 +99,12 @@ public class LoginActivity extends AppCompatActivity {
                 new GetSignInWithGoogleOption.Builder(
                         ApiConfig.GOOGLE_WEB_CLIENT_ID
                 ).build();
+
         GetCredentialRequest request =
                 new GetCredentialRequest.Builder()
                         .addCredentialOption(googleButtonOption)
                         .build();
+
         mintaCredential(request, false);
     }
 
@@ -136,7 +144,9 @@ public class LoginActivity extends AppCompatActivity {
                             }
 
                         } else {
-                            tampilkanErrorGoogle("Jenis akun Google tidak dikenali.");
+                            tampilkanErrorGoogle(
+                                    "Jenis akun Google tidak dikenali."
+                            );
                         }
                     }
 
@@ -147,6 +157,7 @@ public class LoginActivity extends AppCompatActivity {
                             mintaAlurTombolGoogle();
                             return;
                         }
+
                         tampilkanErrorGoogle(
                                 "Login Google dibatalkan atau gagal: " + e.getMessage()
                         );
@@ -157,40 +168,90 @@ public class LoginActivity extends AppCompatActivity {
 
     private void tampilkanErrorGoogle(String pesan) {
         binding.btnGoogle.setEnabled(true);
-        Toast.makeText(this, pesan, Toast.LENGTH_LONG).show();
+
+        Toast.makeText(
+                this,
+                pesan,
+                Toast.LENGTH_LONG
+        ).show();
     }
 
     private void kirimTokenKeServer(String idToken) {
         networkExecutor.execute(() -> {
+
             HttpURLConnection connection = null;
 
             try {
                 URL url = new URL(ApiConfig.GOOGLE_LOGIN);
+
+                Log.d(TAG, "================================");
+                Log.d(TAG, "Memulai diagnostik koneksi RIKUA");
+                Log.d(TAG, "URL tujuan: " + url);
+                Log.d(TAG, "Host: " + url.getHost());
+                Log.d(TAG, "Port: " + url.getPort());
+                Log.d(TAG, "Metode: POST");
+
+                // Memeriksa konfigurasi proxy Android.
+                try {
+                    List<Proxy> proxies = ProxySelector.getDefault()
+                            .select(url.toURI());
+
+                    if (proxies != null) {
+                        for (Proxy proxy : proxies) {
+                            Log.d(TAG, "Proxy terpilih: " + proxy);
+                        }
+                    }
+                } catch (Exception proxyError) {
+                    Log.e(TAG, "Gagal memeriksa proxy", proxyError);
+                }
+
+                // Membuka koneksi HTTP.
                 connection = (HttpURLConnection) url.openConnection();
+
+                Log.d(TAG, "Menggunakan proxy: "
+                        + connection.usingProxy());
 
                 connection.setRequestMethod("POST");
                 connection.setConnectTimeout(15000);
                 connection.setReadTimeout(15000);
                 connection.setDoOutput(true);
+
                 connection.setRequestProperty(
                         "Content-Type",
                         "application/json; charset=UTF-8"
                 );
+
                 connection.setRequestProperty(
                         "Accept",
                         "application/json"
                 );
 
+                // Membentuk JSON request.
                 JSONObject requestBody = new JSONObject();
                 requestBody.put("id_token", idToken);
 
+                Log.d(TAG, "Memulai koneksi ke server...");
+
+                // Memaksa pembentukan koneksi TCP sebelum mengirim data.
+                connection.connect();
+
+                Log.d(TAG, "Koneksi TCP berhasil dibentuk.");
+
+                // Mengirim token Google ke backend.
                 try (OutputStream outputStream = connection.getOutputStream()) {
-                    outputStream.write(
-                            requestBody.toString().getBytes(StandardCharsets.UTF_8)
-                    );
+                    byte[] requestBytes = requestBody.toString()
+                            .getBytes(StandardCharsets.UTF_8);
+
+                    outputStream.write(requestBytes);
+                    outputStream.flush();
                 }
 
+                Log.d(TAG, "Request POST berhasil dikirim.");
+
+                // Membaca respons server.
                 int responseCode = connection.getResponseCode();
+
+                Log.d(TAG, "HTTP Response Code: " + responseCode);
 
                 InputStream inputStream = responseCode >= 200
                         && responseCode < 300
@@ -207,11 +268,14 @@ public class LoginActivity extends AppCompatActivity {
                             ))) {
 
                         String line;
+
                         while ((line = reader.readLine()) != null) {
                             response.append(line);
                         }
                     }
                 }
+
+                Log.d(TAG, "Respons server: " + response);
 
                 JSONObject jsonResponse =
                         new JSONObject(response.toString());
@@ -248,6 +312,7 @@ public class LoginActivity extends AppCompatActivity {
 
                     runOnUiThread(() -> {
                         binding.btnGoogle.setEnabled(true);
+
                         Toast.makeText(
                                 LoginActivity.this,
                                 message,
@@ -257,19 +322,37 @@ public class LoginActivity extends AppCompatActivity {
                 }
 
             } catch (Exception e) {
+
+                Log.e(TAG, "Login Google gagal", e);
+
+                Log.e(TAG, "Jenis exception: "
+                        + e.getClass().getName());
+
+                Log.e(TAG, "Pesan exception: "
+                        + e.getMessage());
+
                 runOnUiThread(() -> {
                     binding.btnGoogle.setEnabled(true);
+
                     Toast.makeText(
                             LoginActivity.this,
-                            "Tidak dapat menghubungi server: " + e.getMessage(),
+                            "Login gagal: "
+                                    + e.getClass().getSimpleName()
+                                    + " - "
+                                    + e.getMessage(),
                             Toast.LENGTH_LONG
                     ).show();
                 });
 
             } finally {
+
                 if (connection != null) {
                     connection.disconnect();
+                    Log.d(TAG, "Koneksi HTTP ditutup.");
                 }
+
+                Log.d(TAG, "Diagnostik koneksi selesai.");
+                Log.d(TAG, "================================");
             }
         });
     }
@@ -282,6 +365,7 @@ public class LoginActivity extends AppCompatActivity {
         ).show();
 
         Intent intent = new Intent(this, MainActivity.class);
+
         intent.setFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK
                         | Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -304,6 +388,7 @@ public class LoginActivity extends AppCompatActivity {
             binding.tilIdentity.setError(
                     getString(R.string.auth_error_required)
             );
+
             valid = false;
         }
 
@@ -311,6 +396,7 @@ public class LoginActivity extends AppCompatActivity {
             binding.tilPassword.setError(
                     getString(R.string.auth_error_required)
             );
+
             valid = false;
         }
 
@@ -324,6 +410,7 @@ public class LoginActivity extends AppCompatActivity {
         }
 
         binding = null;
+
         super.onDestroy();
     }
 }

@@ -10,8 +10,8 @@ Terakhir diperbarui: 1 Desember 2026, 11:46 WIB
 
 - **Aplikasi**: RIKUA — layanan digital KUA Kecamatan Randudongkal.
 - **Tech stack**: Android native, Java + XML, Gradle (build via `build_with_jdk.bat`).
-- **Backend konten**: PHP (`rikua_api/` di repo ini) + database MySQL `rikua`, diakses via API lokal `http://10.144.119.251/rikua_api/...`.
-- **Backend autentikasi**: PHP terpisah di `RIKUA_auth_backend` (di luar repo ini), basis URL di `ApiConfig.java`: `http://10.144.119.251/RIKUA_auth_backend/` dengan endpoint `auth/google_login.php` dan `auth/admin_login.php`.
+- **Backend konten**: PHP (`rikua_api/` di repo ini) + database MySQL `rikua`, diakses via API lokal `http://192.168.1.15/rikua_api/...`.
+- **Backend autentikasi**: PHP terpisah di `RIKUA_auth_backend` (di luar repo ini), basis URL di `ApiConfig.java`: `http://192.168.1.15/RIKUA_auth_backend/` dengan endpoint `auth/google_login.php` dan `auth/admin_login.php`.
 - **Identitas desain**: Forest Green + Gold, font serif sebagai suara institusional, latar cream untuk area editorial.
 
 ## 2. Fitur / Halaman yang Sudah Dikerjakan
@@ -52,7 +52,7 @@ Terakhir diperbarui: 1 Desember 2026, 11:46 WIB
 - Facilities / Sarana Keagamaan + Facility Detail (layout, adapter, manifest).
 - Blanko N1–N6 (`BlankoActivity`), Cek Status via kode tiket (`CekStatusActivity`).
 - Backend PHP `rikua_api` + skema database ditambahkan.
-- Animasi transisi antar-activity; network security config (`10.144.119.251`, `192.168.1.15`).
+- Animasi transisi antar-activity; network security config (`192.168.1.15`, `192.168.1.15`).
 
 ### Redesign UI (workflow Antislop)
 Tiga layar utama dirotasi total secara visual sambil mempertahankan **semua ID XML yang di-bind Java**, listener, Intent, panggilan API, dan navigasi:
@@ -219,9 +219,9 @@ Komponen yang sudah ter-push:
 - [ ] Uji ulang login admin dan dashboard setelah perubahan backend Google; alur admin sebelumnya sudah berhasil HTTP 200, dan kode admin tidak diubah pada perbaikan Google ini.
 - [ ] Verifikasi dashboard admin hasil redesign di perangkat: data, state jadwal, interaksi, dan navigasi belum diuji melalui klik.
 - [ ] Verifikasi device/emulator: rendering, font-scale clipping, dan alur logout nyata (dialog → sesi terhapus → Back mati).
-- [ ] API base URL masih IP LAN `10.144.119.251` (hardcoded di belasan file Java + `network_security_config.xml`) — data tidak bisa load di luar jaringan tersebut; pertimbangkan satu `ApiConfig` untuk semua endpoint.
+- [ ] API base URL masih IP LAN `192.168.1.15` (hardcoded di belasan file Java + `network_security_config.xml`) — data tidak bisa load di luar jaringan tersebut; pertimbangkan satu `ApiConfig` untuk semua endpoint.
 - [ ] `FacilityDetailActivity` memanggil `get_sarana_detail.php` yang **tidak ada** di folder `rikua_api/` (endpoint yatim).
-- [ ] Bug typo di `BlankoActivity.java` baris 51: `BASE_FILE_URL = "http:// 10.144.119.251/..."` ada spasi setelah `http://` → unduh/buka file blanko akan gagal.
+- [ ] Bug typo di `BlankoActivity.java` baris 51: `BASE_FILE_URL = "http:// 192.168.1.15/..."` ada spasi setelah `http://` → unduh/buka file blanko akan gagal.
 - [ ] Backend `RIKUA_auth_backend` (termasuk tabel user/admin, `google_login.php`, `admin_login.php`, dan perubahan autentikasi dashboard) berada di luar repo ini dan belum ikut ter-version.
 
 ## 9. Redesign Form Manajemen Sarana Admin (25 November 2026)
@@ -305,3 +305,14 @@ Komponen yang sudah ter-push:
 - Verifikasi: `:app:testDebugUnitTest :app:assembleDebug` berhasil; PHP lint lulus untuk lima endpoint baru serta `auth/admin_login.php`; migration dan indeks unik email terverifikasi; GET profil tanpa token mendapat HTTP 401; `git diff --check` bersih.
 - `:app:lintDebug` tetap gagal karena 13 error proyek pada berkas lain dan melaporkan 596 warning. Tidak ada temuan lint pada berkas layar akun dan dialog yang ditambahkan.
 - Belum dilakukan uji klik pada perangkat. `adb devices -l` tidak menemukan perangkat atau emulator yang tersambung; pengujian alur profil, unggah foto, perubahan kata sandi, dan logout masih perlu dilakukan dengan sesi admin uji.
+
+## 16. Migrasi Peta Sarana ke MapLibre
+
+- Implementasi Google Maps SDK diganti dengan MapLibre Native Android `org.maplibre.gl:android-sdk:13.8.0` dan style OpenFreeMap Liberty melalui HTTPS (`https://tiles.openfreemap.org/styles/liberty`). Peta memakai data OpenStreetMap; tidak memerlukan Google Maps API key atau Google Cloud Billing. Bagian 14 di atas adalah catatan implementasi sebelumnya dan sudah digantikan oleh migrasi ini.
+- `PilihLokasiMapsActivity` mempertahankan alur Activity Result yang dipakai form Sarana. Admin dapat mengetuk peta untuk memindahkan satu marker, melihat lintang/bujur, dan baru menerapkan koordinat ke form dengan tombol Gunakan Lokasi Ini. Membatalkan tidak mengubah form; mode edit membuka koordinat lama. Tombol lokasi perangkat meminta izin hanya saat ditekan, dan pemilihan manual tetap tersedia tanpa izin.
+- Peta Admin menampilkan status memuat/gagal, coba lagi, timeout, penanganan koneksi, serta atribusi `© OpenStreetMap contributors`. Lifecycle MapView MapLibre ditangani pada Activity. Koordinat tetap memakai alur CRUD `latitude`/`longitude`; tidak ada endpoint atau tabel baru.
+- Halaman detail Sarana User juga memakai MapLibre untuk peta tertanam agar Google Maps SDK dapat dihapus. Aksi untuk membuka titik pada aplikasi Google Maps tetap memakai Intent/URL dan tidak bergantung pada Google Maps SDK. Tidak ada perubahan pada endpoint CRUD atau autentikasi admin.
+- Dependency Google Maps SDK dan metadata `com.google.android.geo.API_KEY` di manifest dihapus. `local.properties` tetap dipakai untuk konfigurasi Android SDK, tetapi `MAPS_API_KEY` tidak lagi diperlukan. Metadata Google Play Services yang dibutuhkan integrasi lain tetap dipertahankan. `ApiConfig` tidak dipakai untuk konfigurasi peta.
+- Verifikasi terakhir: `:app:testDebugUnitTest` dan `:app:assembleDebug` berhasil; APK debug berhasil dibuat. Dependency runtime tidak lagi memuat `play-services-maps`. `git diff --check` bersih.
+- `:app:lintDebug` belum lulus: 13 error lint yang sudah ada pada bagian proyek lain dan 662 warning. Laporan lint terakhir menunjuk `GestureBackNavigation` pada `DaftarNikahActivity`; lint bukan pemeriksaan yang lulus.
+- APK sudah dipasang pada perangkat Android dan halaman pemilih menampilkan UI MapLibre serta atribusi. Belum terverifikasi tuntas bahwa tile berhasil dirender, tap-konfirmasi mengisi form, CRUD menyimpan koordinat, atau alur User membuka Google Maps pada perangkat. Pengujian interaksi dihentikan ketika sesi perangkat kembali ke launcher/Admin; tidak ada data CRUD yang disimpan.

@@ -2,10 +2,9 @@
 <resources>
     <string name="facility_detail_location_title">Lokasi Sarana</string>
     <string name="facility_detail_map_description">Peta lokasi sarana dengan penanda pada koordinat tersimpan</string>
+    <string name="facility_detail_map_attribution">© OpenStreetMap contributors</string>
     <string name="maps_picker_back">Kembali ke formulir sarana</string>
     <string name="maps_picker_map_description">Peta untuk memilih titik lokasi sarana</string>
-    <string name="maps_picker_coordinates_label">Koordinat terpilih</string>
-    <string name="maps_picker_coordinates_unselected">Belum dipilih</string>
     <string name="maps_picker_tap_hint">Ketuk peta untuk memindahkan penanda ke titik lain.</string>
     <string name="maps_picker_marker_title">Lokasi sarana</string>
     <string name="maps_picker_open_location_settings">Buka pengaturan</string>

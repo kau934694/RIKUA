@@ -24,13 +24,13 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import com.bumptech.glide.Glide;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.android.gms.maps.CameraUpdateFactory;
-import com.google.android.gms.maps.GoogleMap;
-import com.google.android.gms.maps.MapView;
-import com.google.android.gms.maps.OnMapReadyCallback;
-import com.google.android.gms.maps.model.LatLng;
-import com.google.android.gms.maps.model.Marker;
-import com.google.android.gms.maps.model.MarkerOptions;
+
+import org.maplibre.android.annotations.Marker;
+import org.maplibre.android.annotations.MarkerOptions;
+import org.maplibre.android.camera.CameraUpdateFactory;
+import org.maplibre.android.geometry.LatLng;
+import org.maplibre.android.maps.MapLibreMap;
+import org.maplibre.android.maps.MapView;
 
 import org.json.JSONObject;
 
@@ -52,7 +52,7 @@ import java.net.URL;
  * - Tombol "Konsultasi"      -> Intent VIEW ke WhatsApp admin KUA Randudongkal.
  * - Tombol back toolbar      -> finish().
  */
-public class FacilityDetailActivity extends AppCompatActivity implements OnMapReadyCallback {
+public class FacilityDetailActivity extends AppCompatActivity {
 
     /** Kunci extra: objek FacilityItem (Serializable). */
     public static final String EXTRA_FACILITY = "extra_facility";
@@ -61,7 +61,7 @@ public class FacilityDetailActivity extends AppCompatActivity implements OnMapRe
 
     // Basis endpoint detail (Laragon). Mengikuti host API direktori sarana.
     private static final String DETAIL_API_URL =
-            "http://10.144.119.251/rikua_api/get_sarana_detail.php";
+            "http://192.168.1.15/rikua_api/get_sarana_detail.php";
     // Nomor WhatsApp admin KUA Randudongkal (konsultasi kemasjidan & wakaf).
     private static final String ADMIN_WHATSAPP = "6281234567890";
 
@@ -75,9 +75,10 @@ public class FacilityDetailActivity extends AppCompatActivity implements OnMapRe
     // Views
     private MapView mapView;
     private TextView tvMapStatus;
+    private TextView tvMapAttribution;
     private TextView tvLocationUnavailable;
     private View btnOpenMaps;
-    private GoogleMap googleMap;
+    private MapLibreMap mapLibreMap;
     private Marker facilityMarker;
     private boolean mapViewInitialized;
     private boolean mapReady;
@@ -88,6 +89,8 @@ public class FacilityDetailActivity extends AppCompatActivity implements OnMapRe
         mapFailed = true;
         updateMapState();
     };
+    private final MapView.OnDidFailLoadingMapListener mapFailureListener =
+            this::onMapFailure;
 
     private ImageView ivHeader;
     private TextView tvCategoryBadge;
@@ -109,6 +112,7 @@ public class FacilityDetailActivity extends AppCompatActivity implements OnMapRe
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        MapLibreConfig.initialize(this);
         setContentView(R.layout.activity_facility_detail);
 
         setupWindowAndStatusBar();
@@ -164,6 +168,7 @@ public class FacilityDetailActivity extends AppCompatActivity implements OnMapRe
         tvValEmail = findViewById(R.id.tv_val_email);
         mapView = findViewById(R.id.map_view);
         tvMapStatus = findViewById(R.id.tv_map_status);
+        tvMapAttribution = findViewById(R.id.tv_map_attribution);
         tvLocationUnavailable = findViewById(R.id.tv_location_unavailable);
         btnOpenMaps = findViewById(R.id.btn_open_maps);
     }
@@ -343,10 +348,6 @@ public class FacilityDetailActivity extends AppCompatActivity implements OnMapRe
     }
 
     private void setupMap(Bundle savedInstanceState) {
-        if (!BuildConfig.MAPS_API_KEY_CONFIGURED) {
-            updateMapState();
-            return;
-        }
         mapView.setOnTouchListener((view, event) -> {
             ViewParent parent = view.getParent();
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
@@ -358,9 +359,25 @@ public class FacilityDetailActivity extends AppCompatActivity implements OnMapRe
             return false;
         });
         try {
+            mapView.addOnDidFailLoadingMapListener(mapFailureListener);
             mapView.onCreate(savedInstanceState);
             mapViewInitialized = true;
-            mapView.getMapAsync(this);
+            mapView.getMapAsync(map -> {
+                mapLibreMap = map;
+                map.getUiSettings().setCompassEnabled(true);
+                map.setStyle(MapLibreConfig.STYLE_URL, style -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    mapReady = true;
+                    mapLoaded = true;
+                    mapFailed = false;
+                    mapHandler.removeCallbacks(mapLoadTimeout);
+                    updateMapMarker();
+                    updateMapState();
+                });
+                mapHandler.postDelayed(mapLoadTimeout, 20000L);
+            });
             updateMapState();
         } catch (RuntimeException e) {
             mapFailed = true;
@@ -368,29 +385,20 @@ public class FacilityDetailActivity extends AppCompatActivity implements OnMapRe
         }
     }
 
-    @Override
-    public void onMapReady(GoogleMap map) {
-        googleMap = map;
-        mapReady = true;
-        map.getUiSettings().setZoomControlsEnabled(true);
-        map.getUiSettings().setCompassEnabled(true);
-        updateMapMarker();
-        map.setOnMapLoadedCallback(() -> {
-            mapLoaded = true;
-            mapHandler.removeCallbacks(mapLoadTimeout);
-            updateMapState();
-        });
-        mapHandler.postDelayed(mapLoadTimeout, 12000L);
+    private void onMapFailure(String errorMessage) {
+        mapFailed = true;
+        mapLoaded = false;
+        mapHandler.removeCallbacks(mapLoadTimeout);
         updateMapState();
     }
 
     private void updateMapMarker() {
-        if (googleMap == null || !hasValidCoordinates()) {
+        if (mapLibreMap == null || !mapLoaded || !hasValidCoordinates()) {
             return;
         }
         LatLng position = new LatLng(latitude, longitude);
         if (facilityMarker == null) {
-            facilityMarker = googleMap.addMarker(new MarkerOptions()
+            facilityMarker = mapLibreMap.addMarker(new MarkerOptions()
                     .position(position)
                     .title(facility == null
                             ? getString(R.string.maps_picker_marker_title)
@@ -398,22 +406,18 @@ public class FacilityDetailActivity extends AppCompatActivity implements OnMapRe
         } else {
             facilityMarker.setPosition(position);
         }
-        googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(position, 15f));
+        mapLibreMap.moveCamera(CameraUpdateFactory.newLatLngZoom(position, 15f));
     }
 
     private void updateMapState() {
         boolean hasCoordinates = hasValidCoordinates();
         btnOpenMaps.setVisibility(hasCoordinates ? View.VISIBLE : View.GONE);
         tvLocationUnavailable.setVisibility(hasCoordinates ? View.GONE : View.VISIBLE);
+        tvMapAttribution.setVisibility(
+                hasCoordinates && mapLoaded && !mapFailed ? View.VISIBLE : View.GONE);
         if (!hasCoordinates) {
             mapView.setVisibility(View.GONE);
             tvMapStatus.setVisibility(View.GONE);
-            return;
-        }
-        if (!BuildConfig.MAPS_API_KEY_CONFIGURED) {
-            mapView.setVisibility(View.GONE);
-            tvMapStatus.setText(R.string.facility_detail_maps_key_missing);
-            tvMapStatus.setVisibility(View.VISIBLE);
             return;
         }
         mapView.setVisibility(mapFailed ? View.GONE : View.VISIBLE);
@@ -578,6 +582,9 @@ public class FacilityDetailActivity extends AppCompatActivity implements OnMapRe
     @Override
     protected void onDestroy() {
         mapHandler.removeCallbacks(mapLoadTimeout);
+        if (mapView != null) {
+            mapView.removeOnDidFailLoadingMapListener(mapFailureListener);
+        }
         if (mapViewInitialized) {
             mapView.onDestroy();
         }

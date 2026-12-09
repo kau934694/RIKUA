@@ -260,12 +260,26 @@
                             android:textSize="13sp"
                             android:visibility="gone" />
 
-                        <com.google.android.gms.maps.MapView
+                        <org.maplibre.android.maps.MapView
                             android:id="@+id/map_view"
                             android:layout_width="match_parent"
                             android:layout_height="220dp"
                             android:layout_marginTop="10dp"
                             android:contentDescription="@string/facility_detail_map_description"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tv_map_attribution"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="@color/surface_cream"
+                            android:paddingStart="10dp"
+                            android:paddingTop="6dp"
+                            android:paddingEnd="10dp"
+                            android:paddingBottom="6dp"
+                            android:text="@string/facility_detail_map_attribution"
+                            android:textColor="@color/text_primary"
+                            android:textSize="11sp"
                             android:visibility="gone" />
 
                         <com.google.android.material.button.MaterialButton
