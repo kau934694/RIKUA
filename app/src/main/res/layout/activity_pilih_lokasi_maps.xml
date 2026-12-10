@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root_maps_picker"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/surface_cream_light"
@@ -9,8 +10,9 @@
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar_maps_picker"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
+        android:layout_height="wrap_content"
         android:background="@color/primary_forest"
+        android:minHeight="?attr/actionBarSize"
         app:navigationContentDescription="@string/maps_picker_back"
         app:navigationIcon="@drawable/ic_arrow_back"
         app:navigationIconTint="@color/text_white"
@@ -106,6 +108,7 @@
         android:textSize="11sp" />
 
     <LinearLayout
+        android:id="@+id/panel_bawah"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/surface_white"

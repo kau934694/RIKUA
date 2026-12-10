@@ -8,7 +8,7 @@ public final class ApiConfig {
     }
 
     public static final String BASE_URL =
-            "http://192.168.1.15/RIKUA_auth_backend/";
+            "http://10.47.212.251/RIKUA_auth_backend/";
 
     public static final String GOOGLE_LOGIN =
             BASE_URL + "auth/google_login.php";

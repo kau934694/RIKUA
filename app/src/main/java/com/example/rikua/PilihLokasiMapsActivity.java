@@ -13,6 +13,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -21,6 +22,9 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
@@ -37,6 +41,8 @@ import java.util.Map;
 
 public class PilihLokasiMapsActivity extends AppCompatActivity
         implements MapLibreMap.OnMapClickListener {
+
+    private static final String TAG = "RikuaMap";
 
     public static final String EXTRA_LATITUDE = "sarana_latitude";
     public static final String EXTRA_LONGITUDE = "sarana_longitude";
@@ -70,12 +76,21 @@ public class PilihLokasiMapsActivity extends AppCompatActivity
     private boolean mapViewInitialized;
     private boolean mapReady;
     private boolean mapLoaded;
+
     private final MapView.OnDidFailLoadingMapListener mapFailureListener =
             this::onMapFailure;
 
+    private final MapView.OnDidFinishLoadingStyleListener styleFinishedListener = () -> {
+        Log.d(TAG, "style selesai dimuat, mapLoaded=" + mapLoaded);
+        if (!isFinishing() && !isDestroyed() && !mapLoaded && mapLibreMap != null) {
+            petaBerhasilDimuat();
+        }
+    };
+
     private final Runnable mapLoadTimeout = () -> {
+        Log.e(TAG, "timeout pemuatan peta, mapLoaded=" + mapLoaded);
         if (!mapLoaded) {
-            tampilkanStatusPeta(R.string.maps_picker_load_failed, true);
+            tampilkanStatusPeta(pesanKegagalanPeta(), true);
         }
     };
     private final Runnable locationTimeout = () -> {
@@ -107,6 +122,7 @@ public class PilihLokasiMapsActivity extends AppCompatActivity
         locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
 
         MaterialToolbar toolbar = findViewById(R.id.toolbar_maps_picker);
+        terapkanWindowInsets(toolbar, findViewById(R.id.panel_bawah));
         toolbar.setNavigationOnClickListener(v -> finish());
         findViewById(R.id.btn_use_my_location).setOnClickListener(v -> ambilLokasiPerangkat());
         btnConfirmLocation.setOnClickListener(v -> konfirmasiLokasi());
@@ -117,14 +133,44 @@ public class PilihLokasiMapsActivity extends AppCompatActivity
 
         try {
             mapView.addOnDidFailLoadingMapListener(mapFailureListener);
+            mapView.addOnDidFinishLoadingStyleListener(styleFinishedListener);
             mapView.onCreate(savedInstanceState);
             mapViewInitialized = true;
             tampilkanStatusMemuatPeta();
             mapView.getMapAsync(this::onMapReady);
             mainHandler.postDelayed(mapLoadTimeout, MAP_LOAD_TIMEOUT_MS);
         } catch (RuntimeException e) {
+            Log.e(TAG, "gagal inisialisasi MapView", e);
             tampilkanStatusPeta(R.string.maps_picker_load_failed, true);
         }
+    }
+
+    /**
+     * Memberi jarak pada toolbar (status bar) dan panel bawah (tombol navigasi)
+     * agar layout tidak tertutup bar sistem pada mode edge-to-edge.
+     */
+    private void terapkanWindowInsets(View toolbar, View panelBawah) {
+        final View root = findViewById(R.id.root_maps_picker);
+        final int toolbarPaddingTop = toolbar.getPaddingTop();
+        final int panelPaddingBottom = panelBawah.getPaddingBottom();
+
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars()
+                            | WindowInsetsCompat.Type.displayCutout());
+            toolbar.setPadding(
+                    toolbar.getPaddingLeft(),
+                    toolbarPaddingTop + bars.top,
+                    toolbar.getPaddingRight(),
+                    toolbar.getPaddingBottom());
+            panelBawah.setPadding(
+                    panelBawah.getPaddingLeft(),
+                    panelBawah.getPaddingTop(),
+                    panelBawah.getPaddingRight(),
+                    panelPaddingBottom + bars.bottom);
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(root);
     }
 
     private void pulihkanLokasiTerpilih(Bundle savedInstanceState) {
@@ -256,15 +302,28 @@ public class PilihLokasiMapsActivity extends AppCompatActivity
         return null;
     }
 
+    /**
+     * Hanya sebagai petunjuk untuk memilih teks pesan setelah peta gagal.
+     * Tidak dipakai untuk memblokir pemuatan peta, dan tidak memakai
+     * NET_CAPABILITY_VALIDATED yang sering bernilai false walau internet jalan.
+     */
     private boolean adaKoneksiInternet() {
         ConnectivityManager manager =
                 (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
-        Network network = manager == null ? null : manager.getActiveNetwork();
-        NetworkCapabilities capabilities = network == null || manager == null
+        if (manager == null) {
+            return false;
+        }
+        Network network = manager.getActiveNetwork();
+        NetworkCapabilities capabilities = network == null
                 ? null : manager.getNetworkCapabilities(network);
         return capabilities != null
-                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+    }
+
+    private int pesanKegagalanPeta() {
+        return adaKoneksiInternet()
+                ? R.string.maps_picker_load_failed
+                : R.string.maps_picker_no_connection;
     }
 
     @Override
@@ -285,18 +344,15 @@ public class PilihLokasiMapsActivity extends AppCompatActivity
         mapLoaded = false;
         mainHandler.removeCallbacks(mapLoadTimeout);
         perbaruiStatusKonfirmasi();
-        if (!adaKoneksiInternet()) {
-            tampilkanStatusPeta(R.string.maps_picker_no_connection, true);
-        } else {
-            tampilkanStatusMemuatPeta();
-        }
+        tampilkanStatusMemuatPeta();
 
         if (mapLibreMap == null) {
             mapView.getMapAsync(this::onMapReady);
         } else {
             bersihkanPenanda();
             mapLibreMap.setStyle(MapLibreConfig.STYLE_URL, style -> {
-                if (!isFinishing() && !isDestroyed()) {
+                Log.d(TAG, "callback setStyle terpanggil, mapLoaded=" + mapLoaded);
+                if (!isFinishing() && !isDestroyed() && !mapLoaded) {
                     petaBerhasilDimuat();
                 }
             });
@@ -312,6 +368,7 @@ public class PilihLokasiMapsActivity extends AppCompatActivity
             }
             muatStylePeta();
         } catch (RuntimeException e) {
+            Log.e(TAG, "gagal memuat ulang peta", e);
             tampilkanStatusPeta(R.string.maps_picker_load_failed, true);
         }
     }
@@ -341,7 +398,13 @@ public class PilihLokasiMapsActivity extends AppCompatActivity
     }
 
     private void onMapFailure(String errorMessage) {
-        tampilkanStatusPeta(R.string.maps_picker_load_failed, true);
+        Log.e(TAG, "onMapFailure: " + errorMessage + " | mapLoaded=" + mapLoaded);
+        if (mapLoaded) {
+            // Peta sudah tampil. Error sekunder (misalnya satu tile gagal)
+            // tidak boleh menimpa peta yang sudah berhasil dimuat.
+            return;
+        }
+        tampilkanStatusPeta(pesanKegagalanPeta(), true);
     }
 
     private void pilihTitik(LatLng point, boolean animate) {
@@ -486,6 +549,7 @@ public class PilihLokasiMapsActivity extends AppCompatActivity
         mainHandler.removeCallbacks(mapLoadTimeout);
         if (mapViewInitialized) {
             mapView.removeOnDidFailLoadingMapListener(mapFailureListener);
+            mapView.removeOnDidFinishLoadingStyleListener(styleFinishedListener);
             mapView.onDestroy();
         }
         super.onDestroy();

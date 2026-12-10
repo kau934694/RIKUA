@@ -58,7 +58,7 @@ import java.util.concurrent.Executors;
 public class AdminSaranaActivity extends AppCompatActivity {
     private static final int MAX_FOTO_BYTES = 5 * 1024 * 1024;
     private static final String URL_FOTO_SARANA =
-            "http://192.168.1.15/rikua_api/uploads/";
+            "http://10.47.212.251/rikua_api/uploads/";
 
     private com.example.rikua.databinding.ActivityAdminSaranaBinding binding;
     private SessionManager sessionManager;

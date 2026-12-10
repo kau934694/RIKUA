@@ -1,19 +1,19 @@
-package com.example.rikua;
+    package com.example.rikua;
 
-import android.content.Context;
+    import android.content.Context;
 
-import org.maplibre.android.MapLibre;
+    import org.maplibre.android.MapLibre;
 
-final class MapLibreConfig {
+    final class MapLibreConfig {
 
-    static final String STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+        static final String STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
 
-    private MapLibreConfig() {
-    }
+        private MapLibreConfig() {
+        }
 
-    static void initialize(Context context) {
-        if (!MapLibre.hasInstance()) {
-            MapLibre.getInstance(context.getApplicationContext());
+        static void initialize(Context context) {
+            if (!MapLibre.hasInstance()) {
+                MapLibre.getInstance(context.getApplicationContext());
+            }
         }
     }
-}
